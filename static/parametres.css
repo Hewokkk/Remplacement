@@ -423,3 +423,18 @@ tr.enregistre input[type="text"] {
   font-size: 0.9rem;
   color: #33475f;
 }
+
+.btn-retour {
+  display: inline-block;
+  padding: 0.35rem 0.8rem;
+  background: #fff;
+  border: 1px solid #9fb3cc;
+  border-radius: 6px;
+  color: #243f66;
+  font-weight: 600;
+  text-decoration: none;
+  font-size: 0.85rem;
+}
+.btn-retour:hover {
+  background: #eaf1f8;
+}

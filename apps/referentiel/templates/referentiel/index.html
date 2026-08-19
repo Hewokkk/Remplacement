@@ -3,6 +3,7 @@
 {% block titre %}Paramétrages{% endblock %}
 
 {% block contenu %}
+<p><a class="btn-retour" href="{% url 'core:accueil' %}">← Retour à l'accueil</a></p>
 <h1 class="titre-parametres">Paramétrages</h1>
 
 {% for groupe in groupes %}
