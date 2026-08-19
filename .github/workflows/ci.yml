@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  qualite:
+    runs-on: ubuntu-latest
+
+    services:
+      db:
+        image: postgres:16
+        env:
+          POSTGRES_DB: remplacements
+          POSTGRES_USER: remplacements
+          POSTGRES_PASSWORD: remplacements
+        ports:
+          - "5432:5432"
+        options: >-
+          --health-cmd "pg_isready -U remplacements"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    env:
+      DJANGO_SETTINGS_MODULE: config.settings.dev
+      DATABASE_URL: postgres://remplacements:remplacements@localhost:5432/remplacements
+      DJANGO_SECRET_KEY: ci-non-securise
+      DEV_AUTH: "1"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Installer uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.9.x"
+
+      - name: Installer les dépendances
+        run: uv sync --frozen
+
+      - name: Lint (ruff)
+        run: uv run ruff check .
+
+      - name: Formatage (black)
+        run: uv run black --check .
+
+      - name: Typage (mypy)
+        run: uv run mypy .
+
+      - name: Migrations
+        run: uv run python manage.py migrate --noinput
+
+      - name: Tests (pytest)
+        run: uv run pytest

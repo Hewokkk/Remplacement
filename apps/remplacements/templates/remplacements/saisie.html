@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block titre %}Saisie d'une demande{% endblock %}
+
+{% block contenu %}
+<div class="fenetre">
+  <div class="fenetre__titre">Nouvelle demande de remplacement</div>
+  <form method="post" class="formulaire">
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="msg-erreur">{{ form.non_field_errors|striptags }}</div>
+    {% endif %}
+
+    <div class="form-section">Le besoin</div>
+    <div class="form-grille">
+      {% for champ in form %}
+        {% if champ.name != "jours" and champ.name != "date_debut" and champ.name != "date_fin" %}
+          <label class="champ {% if champ.name == 'commentaires' %}champ--large{% endif %}">
+            <span class="champ__label">{{ champ.label }}{% if champ.field.required %} *{% endif %}</span>
+            {{ champ }}
+            {% if champ.errors %}<span class="msg-erreur">{{ champ.errors|striptags }}</span>{% endif %}
+          </label>
+        {% endif %}
+      {% endfor %}
+    </div>
+
+    <div class="form-section">La période</div>
+    <div class="form-grille">
+      <label class="champ">
+        <span class="champ__label">{{ form.date_debut.label }} *</span>
+        {{ form.date_debut }}
+        {% if form.date_debut.errors %}<span class="msg-erreur">{{ form.date_debut.errors|striptags }}</span>{% endif %}
+      </label>
+      <label class="champ">
+        <span class="champ__label">{{ form.date_fin.label }} *</span>
+        {{ form.date_fin }}
+        {% if form.date_fin.errors %}<span class="msg-erreur">{{ form.date_fin.errors|striptags }}</span>{% endif %}
+      </label>
+    </div>
+    <fieldset class="jours">
+      <legend>Jours de la semaine à couvrir</legend>
+      {{ form.jours }}
+      {% if form.jours.errors %}<span class="msg-erreur">{{ form.jours.errors|striptags }}</span>{% endif %}
+    </fieldset>
+
+    <div class="fenetre__pied">
+      <button type="submit" class="btn-nouveau">Créer les brouillons</button>
+      <a class="btn-fermer" href="{% url 'remplacements:demandes' %}">✕ Annuler</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

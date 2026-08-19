@@ -1,0 +1,59 @@
+# Environnement de développement : PAS de proxy Kerberos (cahier des charges §6).
+# L'authentification est simulée via DEV_AUTH.
+name: remplacements-dev
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: remplacements
+      POSTGRES_USER: remplacements
+      POSTGRES_PASSWORD: remplacements
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U remplacements"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  web:
+    build: .
+    command: sh -c "python manage.py migrate --noinput && python manage.py charger_referentiels && python manage.py runserver 0.0.0.0:8000"
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.dev
+      DATABASE_URL: postgres://remplacements:remplacements@db:5432/remplacements
+      DJANGO_SECRET_KEY: dev-non-securise-a-remplacer
+      DEV_AUTH: "1"
+      DEV_AUTH_USER: dev.admin
+      DEV_AUTH_ROLE: ADMIN
+      EXPORT_DIR: /app/exports
+    volumes:
+      - .:/app
+      - ./exports:/app/exports
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  worker:
+    build: .
+    command: python manage.py qcluster
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.dev
+      DATABASE_URL: postgres://remplacements:remplacements@db:5432/remplacements
+      DJANGO_SECRET_KEY: dev-non-securise-a-remplacer
+      DEV_AUTH: "1"
+      EXPORT_DIR: /app/exports
+    volumes:
+      - .:/app
+      - ./exports:/app/exports
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:

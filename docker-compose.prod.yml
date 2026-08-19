@@ -1,0 +1,61 @@
+# Environnement de production (squelette).
+# Le service `proxy` (Apache + mod_auth_gssapi, terminaison Kerberos) sera ajouté
+# en Phase 8 (cahier des charges §6) ; il est volontairement absent ici pour
+# l'instant. Les valeurs sensibles proviennent d'un fichier .env non commité.
+name: remplacements-prod
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-remplacements}
+      POSTGRES_USER: ${POSTGRES_USER:-remplacements}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD requis}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-remplacements}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  web:
+    build: .
+    command: >
+      sh -c "python manage.py migrate --noinput &&
+             python manage.py collectstatic --noinput &&
+             gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 3"
+    env_file: .env
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.prod
+    volumes:
+      # Partage SMB monté en écriture pour le dépôt de l'export paie (§5).
+      - ${EXPORT_DIR_HOST:-./exports}:/app/exports
+      - staticfiles:/app/staticfiles
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  worker:
+    build: .
+    command: python manage.py qcluster
+    env_file: .env
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.prod
+    volumes:
+      - ${EXPORT_DIR_HOST:-./exports}:/app/exports
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # proxy:            # Phase 8 — Apache + mod_auth_gssapi (SPNEGO), transmet REMOTE_USER
+  #   build: ./docker/proxy
+  #   ports: ["443:443"]
+  #   depends_on: [web]
+
+volumes:
+  pgdata:
+  staticfiles:

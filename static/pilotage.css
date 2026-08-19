@@ -1,0 +1,88 @@
+/* Styles propres à l'écran de pilotage (équivalent Access FRemplacementsBis, §7). */
+
+.fenetre--large {
+  max-width: none;
+}
+.pilotage-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  padding: 0.5rem 0.2rem;
+}
+.pilotage-nav__mois {
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--bleu-fonce);
+  min-width: 9rem;
+  text-align: center;
+}
+.pilotage-nav__separateur {
+  flex: 1;
+}
+.pilotage-nav__total {
+  font-size: 0.85rem;
+  color: #5f6b7d;
+}
+.btn-mois {
+  display: inline-block;
+  padding: 0.3rem 0.7rem;
+  background: #fff;
+  border: 1px solid #9fb3cc;
+  border-radius: 6px;
+  color: var(--bleu-fonce);
+  font-size: 0.85rem;
+  text-decoration: none;
+  cursor: pointer;
+}
+.btn-mois:hover {
+  background: var(--bleu-clair);
+}
+.btn-mois--inactif,
+.btn-mois:disabled {
+  color: #9aa7b8;
+  border-color: #d0d9e6;
+  cursor: not-allowed;
+  background: #f4f6fa;
+}
+
+.pilotage-filtres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  padding: 0.5rem;
+  background: #f4f6fa;
+  border: 1px solid #d7e0ec;
+  border-radius: 6px;
+  margin-bottom: 0.4rem;
+}
+.pilotage-filtres select,
+.pilotage-filtres__q {
+  padding: 0.28rem 0.4rem;
+  border: 1px solid #9fb3cc;
+  border-radius: 5px;
+  font-size: 0.82rem;
+  background: #fff;
+}
+.pilotage-filtres__q {
+  min-width: 14rem;
+}
+
+.tableau--dense th,
+.tableau--dense td {
+  padding: 0.3rem 0.5rem;
+  font-size: 0.82rem;
+}
+.tableau--dense th .tri {
+  color: #fff;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tableau--dense th .tri:hover {
+  text-decoration: underline;
+}
+.ligne-alerte td {
+  background: #fff4d6;
+}

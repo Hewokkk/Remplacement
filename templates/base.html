@@ -1,0 +1,54 @@
+{% load static %}
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titre %}Gestion des Remplacements{% endblock %}</title>
+  <style>
+    /* Charte provisoire (§7) : bandeau bleu foncé, fond bleu clair.
+       La charte définitive (logo, couleurs exactes) sera intégrée en Phase 4/7. */
+    :root {
+      --bleu-fonce: #003366;
+      --bleu-clair: #eaf1f8;
+      --texte: #1a1a1a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      color: var(--texte);
+      background: var(--bleu-clair);
+    }
+    header.bandeau {
+      background: var(--bleu-fonce);
+      color: #fff;
+      padding: 0.75rem 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    header.bandeau .titre { font-size: 1.1rem; font-weight: 600; }
+    header.bandeau .utilisateur { font-size: 0.85rem; opacity: 0.9; }
+    main { padding: 1.5rem; max-width: 1200px; margin: 0 auto; }
+  </style>
+  <link rel="stylesheet" href="{% static 'parametres.css' %}">
+  <script src="{% static 'vendor/htmx.min.js' %}" defer></script>
+  {% block entete_extra %}{% endblock %}
+</head>
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+  <header class="bandeau">
+    <span class="titre">Gestion des Remplacements</span>
+    <span class="utilisateur">
+      {% if user.is_authenticated %}
+        {{ user.get_full_name|default:user.username }} — {{ user.get_role_appli_display }}
+      {% else %}
+        Non authentifié
+      {% endif %}
+    </span>
+  </header>
+  <main>
+    {% block contenu %}{% endblock %}
+  </main>
+</body>
+</html>

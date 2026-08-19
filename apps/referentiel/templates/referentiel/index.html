@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block titre %}Paramétrages{% endblock %}
+
+{% block contenu %}
+<h1 class="titre-parametres">Paramétrages</h1>
+
+{% for groupe in groupes %}
+  <section class="groupe-param">
+    <div class="groupe-param__titre">{{ groupe.titre }}</div>
+    <div class="tuiles">
+      {% for t in groupe.tuiles %}
+        {% if t.url %}
+          <a class="tuile" href="{{ t.url }}">
+            <span class="tuile__icone">{{ t.icone }}</span>
+            <span class="tuile__label">{{ t.label }}</span>
+          </a>
+        {% else %}
+          <span class="tuile tuile--inactive" title="À venir">
+            <span class="tuile__icone">{{ t.icone }}</span>
+            <span class="tuile__label">{{ t.label }}</span>
+            <span class="tuile__badge">à venir</span>
+          </span>
+        {% endif %}
+      {% endfor %}
+    </div>
+  </section>
+{% endfor %}
+{% endblock %}

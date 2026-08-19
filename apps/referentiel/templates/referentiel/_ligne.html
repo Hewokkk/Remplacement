@@ -1,0 +1,40 @@
+{% load referentiel_extras %}
+<tr class="{% if enregistre %}enregistre{% endif %}">
+  {% if nouveau %}
+    {% if cfg.avec_code %}
+    <td class="cellule-code">
+      <input type="text" name="{{ cfg.code_field }}" placeholder="{{ cfg.code_label }}"
+             aria-label="{{ cfg.code_label }}" autofocus>
+    </td>
+    {% endif %}
+    {% for col in cfg.colonnes %}
+      <td class="{{ col.classe_css }}">
+        <input type="text" name="{{ col.nom }}" placeholder="{{ col.label }}" aria-label="{{ col.label }}">
+        {% if forloop.first and erreur %}<div class="msg-erreur">{{ erreur }}</div>{% endif %}
+      </td>
+    {% endfor %}
+    <td class="cellule-action">
+      <button class="btn-valider" title="Enregistrer"
+              hx-post="{% url 'referentiel:creer' cfg.slug %}"
+              hx-include="closest tr" hx-target="closest tr" hx-swap="outerHTML">✓</button>
+    </td>
+  {% else %}
+    {% if cfg.avec_code %}
+    <td class="cellule-code"><span class="code-fige">{{ objet|attr:cfg.code_field }}</span></td>
+    {% endif %}
+    {% for col in cfg.colonnes %}
+      <td class="{{ col.classe_css }}">
+        <input type="text" name="{{ col.nom }}" value="{{ objet|attr:col.nom }}" aria-label="{{ col.label }}"
+               hx-post="{% url 'referentiel:modifier' cfg.slug objet.pk %}" hx-trigger="change"
+               hx-include="closest tr" hx-target="closest tr" hx-swap="outerHTML">
+        {% if forloop.first and erreur %}<div class="msg-erreur">{{ erreur }}</div>{% endif %}
+      </td>
+    {% endfor %}
+    <td class="cellule-action">
+      <button class="btn-suppr" title="Supprimer"
+              hx-post="{% url 'referentiel:supprimer' cfg.slug objet.pk %}"
+              hx-confirm="Supprimer « {{ objet }} » ?"
+              hx-target="closest tr" hx-swap="outerHTML">🗑</button>
+    </td>
+  {% endif %}
+</tr>

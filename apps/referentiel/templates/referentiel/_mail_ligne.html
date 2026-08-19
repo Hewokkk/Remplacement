@@ -1,0 +1,19 @@
+<tr class="{% if enregistre %}enregistre{% endif %}">
+  <td class="cellule-code"><span class="code-fige">{{ dest.get_role_display }}</span></td>
+  <td>
+    <input type="text" name="email" value="{{ dest.email }}" placeholder="adresse@exemple.interne"
+           aria-label="Email" hx-post="{% url 'referentiel:mail_modifier' dest.role %}"
+           hx-trigger="change" hx-include="closest tr" hx-target="closest tr" hx-swap="outerHTML">
+    {% if erreur %}<div class="msg-erreur">{{ erreur }}</div>{% endif %}
+  </td>
+  <td>
+    <input type="text" name="nom" value="{{ dest.nom }}" aria-label="Nom"
+           hx-post="{% url 'referentiel:mail_modifier' dest.role %}"
+           hx-trigger="change" hx-include="closest tr" hx-target="closest tr" hx-swap="outerHTML">
+  </td>
+  <td>
+    <input type="text" name="prenom" value="{{ dest.prenom }}" aria-label="Prénom"
+           hx-post="{% url 'referentiel:mail_modifier' dest.role %}"
+           hx-trigger="change" hx-include="closest tr" hx-target="closest tr" hx-swap="outerHTML">
+  </td>
+</tr>

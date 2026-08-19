@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block titre %}Mails{% endblock %}
+
+{% block contenu %}
+<div class="fenetre">
+  <div class="fenetre__titre">Mails — destinataires des notifications</div>
+  <div class="grille-scroll">
+    <table class="grille">
+      <thead>
+        <tr>
+          <th class="cellule-code">Destinataire</th>
+          <th>Email</th>
+          <th>Nom</th>
+          <th>Prénom</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for dest in destinataires %}
+          {% include "referentiel/_mail_ligne.html" %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="fenetre__pied">
+    <span></span>
+    <a class="btn-fermer" href="{% url 'referentiel:index' %}">✕ Fermer</a>
+  </div>
+</div>
+{% endblock %}

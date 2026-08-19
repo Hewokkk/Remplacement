@@ -1,0 +1,124 @@
+{% comment %}
+Fragment de pilotage (rendu seul en HTMX). Contient la barre de navigation
+mensuelle, la barre de filtres par colonne et la grille. Tout l'état (mois,
+filtres, tri) est porté par les liens et par les champs cachés du formulaire,
+de sorte que chaque interaction reste cohérente sans JavaScript maison.
+{% endcomment %}
+
+<div class="pilotage-nav">
+  <a class="btn-mois" href="{{ lien_precedent }}"
+     hx-get="{% url 'remplacements:pilotage' %}{{ lien_precedent }}"
+     hx-target="#pilotage-corps" hx-swap="innerHTML">← Mois précédent</a>
+  <span class="pilotage-nav__mois">{{ mois_label }}</span>
+  <a class="btn-mois" href="{{ lien_suivant }}"
+     hx-get="{% url 'remplacements:pilotage' %}{{ lien_suivant }}"
+     hx-target="#pilotage-corps" hx-swap="innerHTML">Mois suivant →</a>
+
+  <span class="pilotage-nav__separateur"></span>
+
+  <a class="btn-mois" href="{% url 'remplacements:pilotage' %}"
+     hx-get="{% url 'remplacements:pilotage' %}?mois={{ mois_valeur }}"
+     hx-target="#pilotage-corps" hx-swap="innerHTML">↻ Actualiser</a>
+  <button type="button" class="btn-mois btn-mois--inactif" disabled
+          title="Export paie — disponible en phase 6">⬇ Exporter</button>
+  <span class="pilotage-nav__total">{{ total }} demande{{ total|pluralize }}</span>
+</div>
+
+<form id="pilotage-filtres" class="pilotage-filtres"
+      hx-get="{% url 'remplacements:pilotage' %}"
+      hx-target="#pilotage-corps" hx-swap="innerHTML" hx-trigger="change">
+  {# État conservé entre deux applications de filtres. #}
+  <input type="hidden" name="mois" value="{{ mois_valeur }}">
+  <input type="hidden" name="tri" value="{{ tri }}">
+  <input type="hidden" name="sens" value="{{ sens }}">
+
+  <input type="search" name="q" value="{{ f.q|default:'' }}"
+         class="pilotage-filtres__q" placeholder="Nom remplacé / remplaçant…">
+
+  <select name="service">
+    <option value="">Service — tous</option>
+    {% for s in services %}
+      <option value="{{ s.pk }}" {% if f.service == s.pk|stringformat:'s' %}selected{% endif %}>{{ s.code }}</option>
+    {% endfor %}
+  </select>
+
+  <select name="fonction">
+    <option value="">Fonction — toutes</option>
+    {% for fn in fonctions %}
+      <option value="{{ fn.pk }}" {% if f.fonction == fn.pk|stringformat:'s' %}selected{% endif %}>{{ fn.code }}</option>
+    {% endfor %}
+  </select>
+
+  <select name="horaire">
+    <option value="">Code Horaire — tous</option>
+    {% for h in horaires %}
+      <option value="{{ h.pk }}" {% if f.horaire == h.pk|stringformat:'s' %}selected{% endif %}>{{ h.code }}</option>
+    {% endfor %}
+  </select>
+
+  <select name="motif">
+    <option value="">Motif — tous</option>
+    {% for m in motifs %}
+      <option value="{{ m.pk }}" {% if f.motif == m.pk|stringformat:'s' %}selected{% endif %}>{{ m.code }}</option>
+    {% endfor %}
+  </select>
+
+  <select name="statut">
+    <option value="">Statut — tous</option>
+    {% for code, libelle in statuts %}
+      <option value="{{ code }}" {% if f.statut == code %}selected{% endif %}>{{ libelle }}</option>
+    {% endfor %}
+  </select>
+
+  <select name="urgent">
+    <option value="">Urgent — tous</option>
+    <option value="1" {% if f.urgent == '1' %}selected{% endif %}>Urgent</option>
+    <option value="0" {% if f.urgent == '0' %}selected{% endif %}>Non urgent</option>
+  </select>
+
+  <a class="btn-mois" href="{% url 'remplacements:pilotage' %}?mois={{ mois_valeur }}"
+     hx-get="{% url 'remplacements:pilotage' %}?mois={{ mois_valeur }}"
+     hx-target="#pilotage-corps" hx-swap="innerHTML">Réinitialiser</a>
+</form>
+
+<div class="grille-scroll">
+  <table class="tableau tableau--dense">
+    <thead>
+      <tr>
+        {% for e in entetes %}
+          <th>
+            <a class="tri" href="{{ e.lien }}"
+               hx-get="{% url 'remplacements:pilotage' %}{{ e.lien }}"
+               hx-target="#pilotage-corps" hx-swap="innerHTML">
+              {{ e.libelle }}{% if e.actif %} {% if e.sens == 'asc' %}▲{% else %}▼{% endif %}{% endif %}
+            </a>
+          </th>
+        {% endfor %}
+        <th>Fonction</th><th>Code Horaire</th><th>Motif</th>
+        <th>Salarié Remplacé</th><th>Remplaçant</th>
+        <th>Saisie Planning</th><th>Contrat</th><th>Urgent</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for demande in demandes %}
+        <tr class="{% if demande.urgent %}ligne-urgente{% elif demande.etat_contrat == 'KO' %}ligne-alerte{% endif %}">
+          <td>{{ demande.date_prestation|date:"d/m/Y" }}</td>
+          <td>{{ demande.service.code }}</td>
+          <td>
+            <span class="statut statut--{{ demande.statut|lower }}">{{ demande.get_statut_display }}</span>
+          </td>
+          <td>{{ demande.fonction_id|default:"—" }}</td>
+          <td>{{ demande.horaire_id|default:"—" }}</td>
+          <td>{{ demande.motif_id|default:"—" }}</td>
+          <td>{{ demande.personne_remplacee|default:"—" }}</td>
+          <td>{{ demande.remplacant|default:"—" }}</td>
+          <td>{% if demande.saisie_planning %}Oui{% else %}—{% endif %}</td>
+          <td>{{ demande.etat_contrat|default:"—" }}</td>
+          <td>{% if demande.urgent %}Oui{% else %}—{% endif %}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="11" class="tableau__vide">Aucune demande pour {{ mois_label }} avec ces filtres.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

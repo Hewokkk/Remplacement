@@ -1,0 +1,20 @@
+<tr class="{% if demande.urgent %}ligne-urgente{% endif %}">
+  <td>{{ demande.date_prestation|date:"d/m/Y" }}</td>
+  <td>{{ demande.service.code }}</td>
+  <td>{{ demande.fonction_id|default:"—" }}</td>
+  <td>{{ demande.horaire_id|default:"—" }}</td>
+  <td>{{ demande.motif_id|default:"—" }}</td>
+  <td>{{ demande.personne_remplacee|default:"—" }}</td>
+  <td>{% if demande.urgent %}Oui{% else %}—{% endif %}</td>
+  <td>
+    <span class="statut statut--{{ demande.statut|lower }}">{{ demande.get_statut_display }}</span>
+    {% if erreur %}<div class="msg-erreur">{{ erreur }}</div>{% endif %}
+  </td>
+  <td class="cellule-action">
+    {% if demande.statut == "BROUILLON" %}
+      <button class="btn-soumettre"
+              hx-post="{% url 'remplacements:soumettre' demande.pk %}"
+              hx-target="closest tr" hx-swap="outerHTML">Soumettre</button>
+    {% endif %}
+  </td>
+</tr>

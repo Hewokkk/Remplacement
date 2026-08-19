@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titre %}Pilotage des remplacements{% endblock %}
+
+{% block entete_extra %}<link rel="stylesheet" href="{% static 'pilotage.css' %}">{% endblock %}
+
+{% block contenu %}
+<div class="fenetre fenetre--large">
+  <div class="fenetre__titre">Pilotage des remplacements</div>
+
+  {# Le fragment #pilotage-corps est remplacé en HTMX (navigation, filtres, tri). #}
+  <div id="pilotage-corps">
+    {% include "remplacements/_pilotage_corps.html" %}
+  </div>
+
+  <div class="fenetre__pied">
+    <span></span>
+    <a class="btn-fermer" href="{% url 'core:accueil' %}">✕ Fermer</a>
+  </div>
+</div>
+{% endblock %}

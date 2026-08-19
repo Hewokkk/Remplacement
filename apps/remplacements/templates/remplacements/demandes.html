@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block titre %}Demandes de remplacement{% endblock %}
+
+{% block contenu %}
+<div class="fenetre">
+  <div class="fenetre__titre">Demandes de remplacement</div>
+
+  <div class="barre-actions">
+    <a class="btn-nouveau" href="{% url 'remplacements:saisie' %}">＋ Nouvelle demande</a>
+    <form method="post" action="{% url 'remplacements:soumettre_tout' %}">
+      {% csrf_token %}
+      <button type="submit" class="btn-soumettre">Soumettre tous les brouillons</button>
+    </form>
+  </div>
+
+  <div class="grille-scroll">
+    <table class="tableau">
+      <thead>
+        <tr>
+          <th>Date</th><th>Service</th><th>Fonction</th><th>Code Horaire</th><th>Motif</th>
+          <th>Salarié remplacé</th><th>Urgent</th><th>Statut</th><th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for demande in demandes %}
+          {% include "remplacements/_demande_ligne.html" %}
+        {% empty %}
+          <tr><td colspan="9" class="tableau__vide">Aucune demande. Commencez par en saisir une.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="fenetre__pied">
+    <span></span>
+    <a class="btn-fermer" href="{% url 'core:accueil' %}">✕ Fermer</a>
+  </div>
+</div>
+{% endblock %}

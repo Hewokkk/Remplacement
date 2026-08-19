@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Outils
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Django
+*.sqlite3
+staticfiles/
+media/
+
+# Secrets & environnement (NE JAMAIS committer — cf. cahier des charges §0 et §10)
+.env
+.env.*
+!.env.example
+
+# Exports générés localement (contrat d'interface, §5)
+/exports/*
+!/exports/.gitkeep
+
+# Divers
+.DS_Store

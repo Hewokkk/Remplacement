@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block titre %}Accueil — Gestion des Remplacements{% endblock %}
+
+{% block contenu %}
+  {% if user.is_authenticated %}
+    <div class="panneaux">
+      <a class="panneau" href="{% url 'remplacements:saisie' %}">
+        <span class="panneau__icone">📝</span>
+        <span class="panneau__titre">Demandes</span>
+        <span class="panneau__desc">Saisir une demande de remplacement (par période)</span>
+      </a>
+      <a class="panneau" href="{% url 'remplacements:demandes' %}">
+        <span class="panneau__icone">🧑‍⚕️</span>
+        <span class="panneau__titre">Remplacements</span>
+        <span class="panneau__desc">Consulter et suivre les demandes</span>
+      </a>
+      <a class="panneau" href="{% url 'remplacements:pilotage' %}">
+        <span class="panneau__icone">📊</span>
+        <span class="panneau__titre">Pilotage</span>
+        <span class="panneau__desc">Grille mensuelle filtrable des remplacements</span>
+      </a>
+    </div>
+
+    <p class="accueil-infos">
+      Connecté en tant que <strong>{{ user.get_full_name|default:user.username }}</strong>
+      (rôle : {{ user.get_role_appli_display }}).
+      {% if user.is_staff %}
+        · <a href="{% url 'referentiel:index' %}">Paramétrages</a>
+        · <a href="{% url 'admin:index' %}">Console technique</a>
+      {% endif %}
+    </p>
+  {% else %}
+    <h1>Gestion des Remplacements</h1>
+    <p>Vous n'êtes pas authentifié.</p>
+  {% endif %}
+{% endblock %}

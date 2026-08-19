@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block titre %}{{ cfg.titre }}{% endblock %}
+
+{% block contenu %}
+<div class="fenetre">
+  <div class="fenetre__titre">{{ cfg.titre }}</div>
+  <div class="grille-scroll">
+    <table class="grille">
+      <thead>
+        <tr>
+          {% if cfg.avec_code %}<th class="cellule-code">{{ cfg.code_label }}</th>{% endif %}
+          {% for col in cfg.colonnes %}
+            <th class="{{ col.classe_css }}">{{ col.label }}</th>
+          {% endfor %}
+          <th class="cellule-action"></th>
+        </tr>
+      </thead>
+      <tbody id="lignes">
+        {% for objet in objets %}
+          {% include "referentiel/_ligne.html" %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="fenetre__pied">
+    <button class="btn-nouveau"
+            hx-get="{% url 'referentiel:ligne_nouvelle' cfg.slug %}"
+            hx-target="#lignes" hx-swap="beforeend">＋ Nouveau</button>
+    <a class="btn-fermer" href="{% url 'referentiel:index' %}">✕ Fermer</a>
+  </div>
+</div>
+{% endblock %}
