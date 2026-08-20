@@ -15,10 +15,14 @@ from django.views.decorators.http import require_POST
 
 from apps.referentiel.models import Fonction, Horaire, MotifRemplacement, Service
 
-from .forms import SaisieDemandeForm
+from .forms import AnnulationForm, SaisieDemandeForm, TraitementDemandeForm
 from .models import Demande, StatutDemande, normaliser_cle
 from .services import (
+    STATUTS_TRAITABLES,
+    annuler_demande,
+    appliquer_transition,
     enfiler_notification_soumission,
+    enregistrer_affectation,
     journaliser,
     trouver_ou_creer_personne,
 )
@@ -123,6 +127,111 @@ def soumettre_tout(request: HttpRequest) -> HttpResponse:
 
 
 # ---------------------------------------------------------------------------
+#  Traitement / affectation par la gestionnaire de planning (§4.3)
+# ---------------------------------------------------------------------------
+
+# Transitions déclenchables par un bouton du traitement. ANNULEE est exclue :
+# elle passe par `annuler` car elle exige un motif (contrainte de cohérence).
+TRANSITIONS_TRAITEMENT = {
+    StatutDemande.TRANSMISE,
+    StatutDemande.AFFECTEE,
+    StatutDemande.CLOTUREE,
+}
+
+
+def _initial_traitement(demande: Demande) -> dict[str, Any]:
+    """Pré-remplit le formulaire d'affectation à partir de la demande."""
+    remplacant = demande.remplacant
+    return {
+        "nom_remplacant": remplacant.nom if remplacant else "",
+        "prenom_remplacant": remplacant.prenom if remplacant else "",
+        "type_contrat": demande.type_contrat_id,
+        "saisie_planning": demande.saisie_planning,
+        "etat_contrat": demande.etat_contrat,
+        "statut_dossier": demande.statut_dossier,
+        "statut_paie": demande.statut_paie,
+        "commentaires": demande.commentaires,
+    }
+
+
+@login_required
+def traiter(request: HttpRequest, pk: int) -> HttpResponse:
+    """Écran de traitement d'une demande : affectation + actions de workflow (§4.3)."""
+    demande = get_object_or_404(Demande, pk=pk, supprime_le__isnull=True)
+    modifiable = demande.statut in STATUTS_TRAITABLES
+
+    if request.method == "POST":
+        if not modifiable:
+            messages.error(request, "Cette demande n'est plus modifiable.")
+            return redirect("remplacements:traiter", pk=demande.pk)
+        form = TraitementDemandeForm(request.POST)
+        if form.is_valid():
+            with transaction.atomic():
+                modifies = enregistrer_affectation(
+                    demande, form.cleaned_data, _utilisateur(request)
+                )
+            if modifies:
+                messages.success(request, "Affectation enregistrée.")
+            else:
+                messages.info(request, "Aucune modification.")
+            return redirect("remplacements:traiter", pk=demande.pk)
+    else:
+        form = TraitementDemandeForm(initial=_initial_traitement(demande))
+
+    return render(
+        request,
+        "remplacements/traitement.html",
+        {
+            "demande": demande,
+            "form": form,
+            "annulation_form": AnnulationForm(),
+            "modifiable": modifiable,
+            # Boutons de workflow proposés (intersection règles métier ∩ écran).
+            "transitions": demande.transitions_possibles() & TRANSITIONS_TRAITEMENT,
+            "peut_annuler": StatutDemande.ANNULEE in demande.transitions_possibles(),
+        },
+    )
+
+
+@login_required
+@require_POST
+def changer_statut(request: HttpRequest, pk: int) -> HttpResponse:
+    """Fait avancer une demande dans le workflow (TRANSMISE / AFFECTEE / CLÔTURÉE)."""
+    demande = get_object_or_404(Demande, pk=pk, supprime_le__isnull=True)
+    cible = request.POST.get("statut", "")
+    if cible not in TRANSITIONS_TRAITEMENT:
+        messages.error(request, "Transition non autorisée.")
+        return redirect("remplacements:traiter", pk=demande.pk)
+    try:
+        with transaction.atomic():
+            appliquer_transition(demande, cible, _utilisateur(request))
+    except ValidationError as exc:
+        messages.error(request, "; ".join(exc.messages))
+    else:
+        messages.success(request, f"Demande {demande.get_statut_display().lower()}.")
+    return redirect("remplacements:traiter", pk=demande.pk)
+
+
+@login_required
+@require_POST
+def annuler(request: HttpRequest, pk: int) -> HttpResponse:
+    """Annule une demande avec un motif obligatoire (§3.4)."""
+    demande = get_object_or_404(Demande, pk=pk, supprime_le__isnull=True)
+    form = AnnulationForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, "Motif d'annulation obligatoire.")
+        return redirect("remplacements:traiter", pk=demande.pk)
+    try:
+        with transaction.atomic():
+            annuler_demande(demande, form.cleaned_data["motif_annulation"], _utilisateur(request))
+    except ValidationError as exc:
+        messages.error(request, "; ".join(exc.messages))
+    else:
+        messages.success(request, "Demande annulée.")
+    return redirect("remplacements:traiter", pk=demande.pk)
+
+
+# ---------------------------------------------------------------------------
 #  Pilotage (équivalent Access `FRemplacementsBis`, §4.4 / §7)
 # ---------------------------------------------------------------------------
 
@@ -168,6 +277,16 @@ def _mois_suivant(premier: dt.date) -> dt.date:
     return premier.replace(month=premier.month + 1)
 
 
+def _date_iso(valeur: str | None) -> dt.date | None:
+    """Interprète un paramètre `AAAA-MM-JJ` ; None si absent ou invalide."""
+    if not valeur:
+        return None
+    try:
+        return dt.date.fromisoformat(valeur)
+    except (ValueError, TypeError):
+        return None
+
+
 @login_required
 def pilotage(request: HttpRequest) -> HttpResponse:
     """Grille dense filtrable/triable côté serveur, navigable mois par mois.
@@ -183,10 +302,30 @@ def pilotage(request: HttpRequest) -> HttpResponse:
     dernier = suivant - dt.timedelta(days=1)
     precedent = (premier - dt.timedelta(days=1)).replace(day=1)
 
+    # Bornes de dates ajustables (§7) : quand l'une est fournie, elles priment
+    # sur le mois. Une seule borne = fenêtre ouverte de ce côté. Sinon on affiche
+    # le mois courant (navigation ← / →).
+    debut = _date_iso(p.get("debut"))
+    fin = _date_iso(p.get("fin"))
+    bornes_actives = bool(debut or fin)
+    if debut and fin and fin < debut:
+        debut, fin = fin, debut
+    if bornes_actives:
+        date_min = debut or dt.date.min
+        date_max = fin or dt.date.max
+    else:
+        date_min, date_max = premier, dernier
+    # Rejoue dans les liens pour rester collant au tri/filtre (pas à la nav mensuelle).
+    bornes = {}
+    if debut:
+        bornes["debut"] = f"{debut:%Y-%m-%d}"
+    if fin:
+        bornes["fin"] = f"{fin:%Y-%m-%d}"
+
     qs = Demande.objects.filter(
         supprime_le__isnull=True,
-        date_prestation__gte=premier,
-        date_prestation__lte=dernier,
+        date_prestation__gte=date_min,
+        date_prestation__lte=date_max,
     ).select_related("service", "fonction", "horaire", "motif", "personne_remplacee", "remplacant")
 
     # --- Filtres par colonne (WHERE indexés) -------------------------------
@@ -232,6 +371,8 @@ def pilotage(request: HttpRequest) -> HttpResponse:
     demandes = list(qs)
 
     # --- Liens (état complet encodé dans l'URL de chaque lien) --------------
+    # La navigation mensuelle abandonne les bornes (retour en mode mois) ;
+    # le tri et les filtres les conservent.
     etat = {**filtres, "tri": tri, "sens": sens}
     lien_precedent = "?" + urlencode({**etat, "mois": f"{precedent:%Y-%m}"})
     lien_suivant = "?" + urlencode({**etat, "mois": f"{suivant:%Y-%m}"})
@@ -242,7 +383,7 @@ def pilotage(request: HttpRequest) -> HttpResponse:
         # Un clic sur la colonne déjà triée ascendante bascule en descendant.
         nouveau_sens = "desc" if (actif and sens == "asc") else "asc"
         lien = "?" + urlencode(
-            {**filtres, "mois": f"{premier:%Y-%m}", "tri": cle, "sens": nouveau_sens}
+            {**filtres, **bornes, "mois": f"{premier:%Y-%m}", "tri": cle, "sens": nouveau_sens}
         )
         entetes.append(
             {
@@ -254,16 +395,29 @@ def pilotage(request: HttpRequest) -> HttpResponse:
             }
         )
 
+    if debut and fin:
+        mois_label = f"Du {debut:%d/%m/%Y} au {fin:%d/%m/%Y}"
+    elif debut:
+        mois_label = f"À partir du {debut:%d/%m/%Y}"
+    elif fin:
+        mois_label = f"Jusqu'au {fin:%d/%m/%Y}"
+    else:
+        mois_label = f"{MOIS_FR[premier.month].capitalize()} {premier.year}"
+
     contexte = {
         "demandes": demandes,
         "total": len(demandes),
-        "mois_label": f"{MOIS_FR[premier.month].capitalize()} {premier.year}",
+        "mois_label": mois_label,
         "mois_valeur": f"{premier:%Y-%m}",
         "lien_precedent": lien_precedent,
         "lien_suivant": lien_suivant,
         "entetes": entetes,
         "tri": tri,
         "sens": sens,
+        # Bornes de dates ajustables (§7) : valeurs actives + état pour ré-afficher.
+        "bornes_actives": bornes_actives,
+        "date_debut": bornes.get("debut", ""),
+        "date_fin": bornes.get("fin", ""),
         # Valeurs actives des filtres (pour ré-afficher la barre)
         "f": filtres,
         # Options des listes déroulantes (seulement les référentiels actifs)

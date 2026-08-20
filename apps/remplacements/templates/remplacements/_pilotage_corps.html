@@ -35,6 +35,12 @@ de sorte que chaque interaction reste cohérente sans JavaScript maison.
   <input type="search" name="q" value="{{ f.q|default:'' }}"
          class="pilotage-filtres__q" placeholder="Nom remplacé / remplaçant…">
 
+  {# Bornes de dates ajustables (§7) : priment sur la navigation mensuelle. #}
+  <label class="pilotage-filtres__borne">Du
+    <input type="date" name="debut" value="{{ date_debut }}"></label>
+  <label class="pilotage-filtres__borne">au
+    <input type="date" name="fin" value="{{ date_fin }}"></label>
+
   <select name="service">
     <option value="">Service — tous</option>
     {% for s in services %}
@@ -97,6 +103,7 @@ de sorte que chaque interaction reste cohérente sans JavaScript maison.
         <th>Fonction</th><th>Code Horaire</th><th>Motif</th>
         <th>Salarié Remplacé</th><th>Remplaçant</th>
         <th>Saisie Planning</th><th>Contrat</th><th>Urgent</th>
+        <th></th>
       </tr>
     </thead>
     <tbody>
@@ -115,9 +122,10 @@ de sorte que chaque interaction reste cohérente sans JavaScript maison.
           <td>{% if demande.saisie_planning %}Oui{% else %}—{% endif %}</td>
           <td>{{ demande.etat_contrat|default:"—" }}</td>
           <td>{% if demande.urgent %}Oui{% else %}—{% endif %}</td>
+          <td><a class="lien-traiter" href="{% url 'remplacements:traiter' demande.pk %}">Traiter</a></td>
         </tr>
       {% empty %}
-        <tr><td colspan="11" class="tableau__vide">Aucune demande pour {{ mois_label }} avec ces filtres.</td></tr>
+        <tr><td colspan="12" class="tableau__vide">Aucune demande pour {{ mois_label }} avec ces filtres.</td></tr>
       {% endfor %}
     </tbody>
   </table>

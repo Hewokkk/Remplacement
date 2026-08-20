@@ -150,6 +150,30 @@ def test_tri_inconnu_retombe_sur_date(client_connecte: Client, refs: dict[str, A
     assert reponse.context["tri"] == "date"
 
 
+def test_bornes_de_dates_priment_sur_le_mois(client_connecte: Client, refs: dict[str, Any]) -> None:
+    _demande(refs, "nord", dt.date(2026, 8, 5))
+    _demande(refs, "nord", dt.date(2026, 9, 20))
+    _demande(refs, "nord", dt.date(2026, 10, 1))
+
+    # Fenêtre libre à cheval sur deux mois : ignore le paramètre `mois`.
+    reponse = client_connecte.get(
+        URL, {"mois": "2026-08", "debut": "2026-08-01", "fin": "2026-09-30"}
+    )
+    assert reponse.status_code == 200
+    assert reponse.context["total"] == 2
+    assert reponse.context["bornes_actives"] is True
+
+
+def test_borne_unique_est_acceptee(client_connecte: Client, refs: dict[str, Any]) -> None:
+    _demande(refs, "nord", dt.date(2026, 8, 5))
+    _demande(refs, "nord", dt.date(2026, 12, 24))
+
+    # Seule la borne de début : toutes les demandes à partir de cette date.
+    reponse = client_connecte.get(URL, {"debut": "2026-09-01"})
+    assert reponse.context["total"] == 1
+    assert reponse.context["demandes"][0].date_prestation == dt.date(2026, 12, 24)
+
+
 def test_navigation_mensuelle_liens(client_connecte: Client, refs: dict[str, Any]) -> None:
     reponse = client_connecte.get(URL, {"mois": "2026-01"})
     assert "mois=2025-12" in reponse.context["lien_precedent"]

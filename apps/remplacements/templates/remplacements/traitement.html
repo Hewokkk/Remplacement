@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block titre %}Traitement d'une demande{% endblock %}
+
+{% block contenu %}
+<div class="fenetre">
+  <div class="fenetre__titre">
+    Traitement — {{ demande.service.code }} du {{ demande.date_prestation|date:"d/m/Y" }}
+    <span class="statut statut--{{ demande.statut|lower }}">{{ demande.get_statut_display }}</span>
+  </div>
+
+  {# Rappel du besoin (lecture seule : saisi par le service). #}
+  <div class="form-section">Le besoin</div>
+  <dl class="recap">
+    <div><dt>Service</dt><dd>{{ demande.service }}</dd></div>
+    <div><dt>Date</dt><dd>{{ demande.date_prestation|date:"d/m/Y" }}</dd></div>
+    <div><dt>Fonction</dt><dd>{{ demande.fonction_id|default:"—" }}</dd></div>
+    <div><dt>Code horaire</dt><dd>{{ demande.horaire_id|default:"—" }}</dd></div>
+    <div><dt>Motif</dt><dd>{{ demande.motif_id|default:"—" }}</dd></div>
+    <div><dt>Salarié remplacé</dt><dd>{{ demande.personne_remplacee|default:"—" }}</dd></div>
+    <div><dt>Urgent</dt><dd>{% if demande.urgent %}Oui{% else %}Non{% endif %}</dd></div>
+  </dl>
+
+  {% if modifiable %}
+    <form method="post" class="formulaire" action="{% url 'remplacements:traiter' demande.pk %}">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <div class="msg-erreur">{{ form.non_field_errors|striptags }}</div>
+      {% endif %}
+
+      <div class="form-section">L'affectation</div>
+      <div class="form-grille">
+        {% for champ in form %}
+          <label class="champ {% if champ.name == 'commentaires' %}champ--large{% endif %}">
+            <span class="champ__label">{{ champ.label }}</span>
+            {{ champ }}
+            {% if champ.errors %}<span class="msg-erreur">{{ champ.errors|striptags }}</span>{% endif %}
+          </label>
+        {% endfor %}
+      </div>
+
+      <div class="barre-actions">
+        <button type="submit" class="btn-nouveau">Enregistrer l'affectation</button>
+      </div>
+    </form>
+
+    {# Actions de workflow : une transition = un petit POST dédié. #}
+    <div class="form-section">Workflow</div>
+    <div class="barre-actions barre-actions--workflow">
+      {% if transitions %}
+        {% for cible in transitions %}
+          <form method="post" action="{% url 'remplacements:changer_statut' demande.pk %}">
+            {% csrf_token %}
+            <input type="hidden" name="statut" value="{{ cible }}">
+            <button type="submit" class="btn-soumettre">
+              {% if cible == "TRANSMISE" %}Transmettre{% elif cible == "AFFECTEE" %}Affecter{% elif cible == "CLOTUREE" %}Clôturer{% else %}{{ cible }}{% endif %}
+            </button>
+          </form>
+        {% endfor %}
+      {% else %}
+        <span class="recap__vide">Aucune transition disponible.</span>
+      {% endif %}
+    </div>
+
+    {% if peut_annuler %}
+      <div class="form-section">Annulation</div>
+      <form method="post" class="pilotage-filtres" action="{% url 'remplacements:annuler' demande.pk %}">
+        {% csrf_token %}
+        {{ annulation_form.motif_annulation }}
+        {% if annulation_form.motif_annulation.errors %}
+          <span class="msg-erreur">{{ annulation_form.motif_annulation.errors|striptags }}</span>
+        {% endif %}
+        <button type="submit" class="btn-mois">Annuler la demande</button>
+      </form>
+    {% endif %}
+  {% else %}
+    <div class="form-section">L'affectation</div>
+    <dl class="recap">
+      <div><dt>Remplaçant</dt><dd>{{ demande.remplacant|default:"—" }}</dd></div>
+      <div><dt>Type de contrat</dt><dd>{{ demande.type_contrat|default:"—" }}</dd></div>
+      <div><dt>Saisie planning</dt><dd>{% if demande.saisie_planning %}Oui{% else %}Non{% endif %}</dd></div>
+      <div><dt>Contrat</dt><dd>{{ demande.etat_contrat|default:"—" }}</dd></div>
+      <div><dt>Statut dossier</dt><dd>{{ demande.statut_dossier|default:"—" }}</dd></div>
+      <div><dt>Paie</dt><dd>{{ demande.statut_paie|default:"—" }}</dd></div>
+      {% if demande.motif_annulation_id %}
+        <div><dt>Motif d'annulation</dt><dd>{{ demande.motif_annulation.libelle }}</dd></div>
+      {% endif %}
+    </dl>
+    <p class="recap__vide">Cette demande n'est plus modifiable ({{ demande.get_statut_display|lower }}).</p>
+  {% endif %}
+
+  <div class="fenetre__pied">
+    <span></span>
+    <a class="btn-fermer" href="{% url 'remplacements:pilotage' %}">✕ Fermer</a>
+  </div>
+</div>
+{% endblock %}

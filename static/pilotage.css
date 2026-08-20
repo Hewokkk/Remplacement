@@ -86,3 +86,17 @@
 .ligne-alerte td {
   background: #fff4d6;
 }
+.pilotage-filtres__borne {
+  font-size: 0.82rem;
+  color: #33475f;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.pilotage-filtres__borne input[type="date"] {
+  padding: 0.24rem 0.35rem;
+  border: 1px solid #9fb3cc;
+  border-radius: 5px;
+  font-size: 0.8rem;
+  background: #fff;
+}

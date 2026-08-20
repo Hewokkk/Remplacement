@@ -97,10 +97,12 @@ docker/             entrypoint des conteneurs
       (fenêtres façon Access) + admin technique.
 - [x] **Phase 3 — Saisie + workflow** : écran de saisie unique avec saisie par
       période, soumission transactionnelle, journal, mise en file des notifications.
-- [x] **Phase 4 — Pilotage** : grille mensuelle dense, filtres/tri côté serveur
-      (HTMX, `WHERE` indexés), navigation mois par mois, code couleur.
-      *Reste à faire : le traitement/affectation (affecter un remplaçant,
-      `SOUMISE → TRANSMISE → AFFECTEE`, contrat/paie).*
+- [x] **Phase 4 — Pilotage + traitement/affectation** : grille mensuelle dense,
+      filtres/tri côté serveur (HTMX, `WHERE` indexés), navigation mois par mois
+      et bornes de dates ajustables, code couleur. Écran de traitement : affecter
+      un remplaçant, renseigner contrat/statut/paie, workflow
+      `SOUMISE → TRANSMISE → AFFECTEE → CLÔTURÉE` (ou annulation avec motif),
+      notifications de changement non bloquantes.
 - [x] **Phase 5 — Notifications** : worker qui dépile la file et envoie les mails
       via le relais SMTP, de façon asynchrone (planifié) et non bloquante.
 - [ ] Phase 6 — Export paie (`.xls` conforme, contrat d'interface)

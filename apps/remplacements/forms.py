@@ -11,9 +11,16 @@ import datetime as dt
 
 from django import forms
 
-from apps.referentiel.models import Fonction, Horaire, MotifRemplacement, Service
+from apps.referentiel.models import (
+    Fonction,
+    Horaire,
+    MotifAnnulation,
+    MotifRemplacement,
+    Service,
+    TypeContrat,
+)
 
-from .models import plage_dates_prestation
+from .models import EtatContrat, plage_dates_prestation
 
 JOURS = [
     (0, "Lun"),
@@ -91,3 +98,42 @@ class SaisieDemandeForm(forms.Form):
                 dates.append(jour)
             jour += dt.timedelta(days=1)
         return dates
+
+
+class TraitementDemandeForm(forms.Form):
+    """Affectation d'une demande par la gestionnaire de planning (cahier §4.3).
+
+    Le remplaçant est saisi en texte libre (nom/prénom) puis rattaché à une
+    `Personne` unique par le dédoublonnage. Le reste renseigne l'affectation
+    (contrat, statut, paie), comme l'écran Access mais sans MsgBox bloquant.
+    """
+
+    nom_remplacant = forms.CharField(label="Remplaçant", max_length=120, required=False)
+    prenom_remplacant = forms.CharField(label="Prénom", max_length=120, required=False)
+    type_contrat = forms.ModelChoiceField(
+        queryset=TypeContrat.objects.filter(actif=True),
+        label="Type de contrat",
+        required=False,
+        empty_label="—",
+    )
+    saisie_planning = forms.BooleanField(label="Saisie planning", required=False)
+    etat_contrat = forms.ChoiceField(
+        label="Contrat",
+        required=False,
+        choices=[("", "—"), *EtatContrat.choices],
+    )
+    statut_dossier = forms.CharField(label="Statut dossier", max_length=20, required=False)
+    statut_paie = forms.CharField(label="Paie", max_length=20, required=False)
+    commentaires = forms.CharField(
+        label="Commentaires", widget=forms.Textarea(attrs={"rows": 2}), required=False
+    )
+
+
+class AnnulationForm(forms.Form):
+    """Annulation d'une demande : le motif est obligatoire (contrainte de cohérence)."""
+
+    motif_annulation = forms.ModelChoiceField(
+        queryset=MotifAnnulation.objects.filter(actif=True),
+        label="Motif d'annulation",
+        empty_label="Choisir un motif",
+    )
