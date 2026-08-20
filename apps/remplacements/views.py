@@ -15,6 +15,7 @@ from django.views.decorators.http import require_POST
 
 from apps.referentiel.models import Fonction, Horaire, MotifRemplacement, Service
 
+from .export_paie import NOM_FICHIER, generer_classeur
 from .forms import AnnulationForm, SaisieDemandeForm, TraitementDemandeForm
 from .models import Demande, StatutDemande, normaliser_cle
 from .services import (
@@ -287,15 +288,13 @@ def _date_iso(valeur: str | None) -> dt.date | None:
         return None
 
 
-@login_required
-def pilotage(request: HttpRequest) -> HttpResponse:
-    """Grille dense filtrable/triable côté serveur, navigable mois par mois.
+def _construire_qs_pilotage(p: Any) -> tuple[Any, dict[str, Any]]:
+    """Construit la sélection du pilotage (fenêtre de dates + filtres par colonne).
 
-    Rendu complet en accès direct, fragment `#pilotage-corps` en requête HTMX
-    (navigation, filtres et tri sans rechargement de page).
+    Partagé par l'écran de pilotage et l'export paie (§5) : garantit que
+    l'export porte sur **exactement** la même sélection que ce qui est affiché,
+    sur la même plage de dates. Ne trie pas (à la charge de l'appelant).
     """
-    p = request.GET
-
     # --- Fenêtre mensuelle -------------------------------------------------
     premier = _premier_du_mois(p.get("mois"))
     suivant = _mois_suivant(premier)
@@ -316,7 +315,7 @@ def pilotage(request: HttpRequest) -> HttpResponse:
     else:
         date_min, date_max = premier, dernier
     # Rejoue dans les liens pour rester collant au tri/filtre (pas à la nav mensuelle).
-    bornes = {}
+    bornes: dict[str, str] = {}
     if debut:
         bornes["debut"] = f"{debut:%Y-%m-%d}"
     if fin:
@@ -358,6 +357,37 @@ def pilotage(request: HttpRequest) -> HttpResponse:
         )
         filtres["q"] = q
 
+    meta = {
+        "premier": premier,
+        "precedent": precedent,
+        "suivant": suivant,
+        "dernier": dernier,
+        "debut": debut,
+        "fin": fin,
+        "bornes": bornes,
+        "bornes_actives": bornes_actives,
+        "filtres": filtres,
+    }
+    return qs, meta
+
+
+@login_required
+def pilotage(request: HttpRequest) -> HttpResponse:
+    """Grille dense filtrable/triable côté serveur, navigable mois par mois.
+
+    Rendu complet en accès direct, fragment `#pilotage-corps` en requête HTMX
+    (navigation, filtres et tri sans rechargement de page).
+    """
+    p = request.GET
+    qs, meta = _construire_qs_pilotage(p)
+    premier = meta["premier"]
+    precedent = meta["precedent"]
+    suivant = meta["suivant"]
+    debut, fin = meta["debut"], meta["fin"]
+    bornes = meta["bornes"]
+    bornes_actives = meta["bornes_actives"]
+    filtres = meta["filtres"]
+
     # --- Tri serveur (liste blanche) ---------------------------------------
     tri = p.get("tri", "date")
     if tri not in TRIS:
@@ -376,6 +406,8 @@ def pilotage(request: HttpRequest) -> HttpResponse:
     etat = {**filtres, "tri": tri, "sens": sens}
     lien_precedent = "?" + urlencode({**etat, "mois": f"{precedent:%Y-%m}"})
     lien_suivant = "?" + urlencode({**etat, "mois": f"{suivant:%Y-%m}"})
+    # Export paie : même fenêtre + mêmes filtres que l'affichage courant (§5).
+    lien_export = "?" + urlencode({**filtres, **bornes, "mois": f"{premier:%Y-%m}"})
 
     entetes = []
     for cle, libelle in (("date", "Date"), ("service", "Service"), ("statut", "Statut")):
@@ -411,6 +443,7 @@ def pilotage(request: HttpRequest) -> HttpResponse:
         "mois_valeur": f"{premier:%Y-%m}",
         "lien_precedent": lien_precedent,
         "lien_suivant": lien_suivant,
+        "lien_export": lien_export,
         "entetes": entetes,
         "tri": tri,
         "sens": sens,
@@ -434,3 +467,23 @@ def pilotage(request: HttpRequest) -> HttpResponse:
         else "remplacements/pilotage.html"
     )
     return render(request, gabarit, contexte)
+
+
+@login_required
+def exporter_paie(request: HttpRequest) -> HttpResponse:
+    """Export paie `.xls` (§5) de la sélection courante du pilotage.
+
+    Réutilise le constructeur de requête du pilotage : l'export porte sur la
+    même plage de dates et les mêmes filtres que ce qui est affiché. Tri stable
+    (date, service) indépendant du tri d'affichage, pour un export reproductible.
+    """
+    qs, _meta = _construire_qs_pilotage(request.GET)
+    demandes = qs.select_related("type_contrat", "motif_annulation", "annule_par").order_by(
+        "date_prestation", "service__code", "id"
+    )
+
+    octets = generer_classeur(demandes)
+    reponse = HttpResponse(octets, content_type="application/vnd.ms-excel")
+    # Nom de fichier avec espace : encodé pour l'en-tête, conservé tel quel pour la paie.
+    reponse["Content-Disposition"] = f'attachment; filename="{NOM_FICHIER}"'
+    return reponse

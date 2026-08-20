@@ -13,6 +13,7 @@ dependencies = [
     "django-q2>=1.7",            # worker asynchrone, broker = PostgreSQL (pas de Redis)
     "gunicorn>=23.0",            # serveur applicatif en production
     "whitenoise>=6.8",           # service des fichiers statiques
+    "xlwt>=1.3",                 # export paie .xls BIFF8 / Excel 97-2003 (§5)
 ]
 
 [dependency-groups]
@@ -25,6 +26,7 @@ dev = [
     "pytest-django>=4.9",
     "pytest-cov>=6.0",
     "pre-commit>=4.1",
+    "xlrd>=2.0",                 # lecture .xls pour la validation cellule à cellule (§5)
 ]
 
 # Projet « virtuel » : uv installe les dépendances mais n'essaie pas d'empaqueter le projet lui-même.
@@ -78,7 +80,7 @@ exclude = ["migrations/", "manage\\.py$"]
 
 # Bibliothèques tierces sans marqueur py.typed / sans stubs.
 [[tool.mypy.overrides]]
-module = ["environ.*", "django_q.*"]
+module = ["environ.*", "django_q.*", "xlwt.*", "xlrd.*"]
 ignore_missing_imports = true
 
 [tool.django-stubs]

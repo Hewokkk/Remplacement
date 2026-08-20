@@ -19,8 +19,8 @@ de sorte que chaque interaction reste cohérente sans JavaScript maison.
   <a class="btn-mois" href="{% url 'remplacements:pilotage' %}"
      hx-get="{% url 'remplacements:pilotage' %}?mois={{ mois_valeur }}"
      hx-target="#pilotage-corps" hx-swap="innerHTML">↻ Actualiser</a>
-  <button type="button" class="btn-mois btn-mois--inactif" disabled
-          title="Export paie — disponible en phase 6">⬇ Exporter</button>
+  <a class="btn-mois" href="{% url 'remplacements:exporter_paie' %}{{ lien_export }}"
+     title="Export paie .xls (même sélection)">⬇ Exporter</a>
   <span class="pilotage-nav__total">{{ total }} demande{{ total|pluralize }}</span>
 </div>
 

@@ -105,7 +105,12 @@ docker/             entrypoint des conteneurs
       notifications de changement non bloquantes.
 - [x] **Phase 5 — Notifications** : worker qui dépile la file et envoie les mails
       via le relais SMTP, de façon asynchrone (planifié) et non bloquante.
-- [ ] Phase 6 — Export paie (`.xls` conforme, contrat d'interface)
+- [x] **Phase 6 — Export paie** : fichier `Export remplacements.xls` (BIFF8,
+      feuille `RTRemplacementsExport`, 30 colonnes exactes) via `xlwt`. Bouton
+      « Exporter » du pilotage (même sélection/plage de dates) + commande
+      `exporter_paie` (dépôt dans `EXPORT_DIR`, jamais codé en dur) + script
+      `scripts/comparer_export.py` de validation cellule à cellule (§5).
+      *Formats de cellule à valider contre un export de référence de l'ancien.*
 - [ ] Phase 7 — ETL (reprise de données)
 - [ ] Phase 8 — SSO production (Kerberos/LDAP)
 - [ ] Phase 9 — Statistiques
