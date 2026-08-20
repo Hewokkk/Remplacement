@@ -157,6 +157,77 @@ def test_type_contrat_modification(client_admin: Client) -> None:
 
 
 @pytest.mark.django_db
+def test_renommer_code_service_non_pk(client_admin: Client) -> None:
+    # Service.code n'est pas la PK : corriger une faute de frappe = simple MAJ.
+    service = Service.objects.create(code="1NROD", libelle="Aile Nord")  # faute
+    client_admin.post(
+        reverse("referentiel:modifier", args=["services", service.pk]),
+        {"code": "1NORD", "libelle": "Aile Nord"},
+    )
+    service.refresh_from_db()  # même ligne (pk inchangé), code corrigé
+    assert service.code == "1NORD"
+
+
+@pytest.mark.django_db
+def test_renommer_code_pk_non_reference(client_admin: Client) -> None:
+    # Motif : le code EST la PK. Renommage autorisé tant que non référencé.
+    MotifRemplacement.objects.create(code="MAL", libelle="Arrêt maladie")  # faute de casse
+    client_admin.post(
+        reverse("referentiel:modifier", args=["motifs", "MAL"]),
+        {"code": "Mal", "libelle": "Arrêt maladie"},
+    )
+    assert MotifRemplacement.objects.filter(code="Mal").exists()
+    assert not MotifRemplacement.objects.filter(code="MAL").exists()
+
+
+@pytest.mark.django_db
+def test_renommer_code_pk_reference_bloque(client_admin: Client) -> None:
+    service = Service.objects.create(code="1NORD", libelle="S")
+    motif = MotifRemplacement.objects.create(code="Mal", libelle="Arrêt maladie")
+    Demande.objects.create(service=service, date_prestation=dt.date.today(), motif=motif)
+
+    reponse = client_admin.post(
+        reverse("referentiel:modifier", args=["motifs", "Mal"]),
+        {"code": "Maladie", "libelle": "Arrêt maladie"},
+    )
+
+    assert "impossible" in reponse.content.decode().lower()
+    assert MotifRemplacement.objects.filter(code="Mal").exists()  # inchangé
+    assert not MotifRemplacement.objects.filter(code="Maladie").exists()
+
+
+@pytest.mark.django_db
+def test_renommer_vers_code_existant_refuse(client_admin: Client) -> None:
+    MotifRemplacement.objects.create(code="Mal", libelle="Arrêt maladie")
+    MotifRemplacement.objects.create(code="CP", libelle="Congés payés")
+
+    reponse = client_admin.post(
+        reverse("referentiel:modifier", args=["motifs", "CP"]),
+        {"code": "Mal", "libelle": "Congés payés"},
+    )
+
+    assert "existe déjà" in reponse.content.decode()
+    assert MotifRemplacement.objects.filter(code="CP").exists()
+
+
+@pytest.mark.django_db
+def test_code_vide_refuse(client_admin: Client) -> None:
+    MotifRemplacement.objects.create(code="Mal", libelle="Arrêt maladie")
+    reponse = client_admin.post(
+        reverse("referentiel:modifier", args=["motifs", "Mal"]),
+        {"code": "", "libelle": "Arrêt maladie"},
+    )
+    assert "obligatoire" in reponse.content.decode().lower()
+    assert MotifRemplacement.objects.filter(code="Mal").exists()
+
+
+@pytest.mark.django_db
+def test_bouton_retour_en_haut_des_fenetres(client_admin: Client) -> None:
+    reponse = client_admin.get(_liste("motifs"))
+    assert "Retour aux paramètres" in reponse.content.decode()
+
+
+@pytest.mark.django_db
 def test_suppression_reference_desactive(client_admin: Client) -> None:
     service = Service.objects.create(code="1NORD", libelle="Service 1NORD")
     motif = MotifRemplacement.objects.create(code="Mal", libelle="Arrêt maladie")

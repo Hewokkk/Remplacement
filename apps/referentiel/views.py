@@ -8,7 +8,8 @@ ligne, boutons « Nouveau » / « Fermer ».
 
 from django.contrib.auth.decorators import user_passes_test
 from django.core.exceptions import ValidationError
-from django.db.models import ProtectedError
+from django.db import transaction
+from django.db.models import Model, ProtectedError
 from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
@@ -135,16 +136,78 @@ def creer(request: HttpRequest, slug: str) -> HttpResponse:
 def modifier(request: HttpRequest, slug: str, pk: str) -> HttpResponse:
     cfg = _config(slug)
     objet = get_object_or_404(cfg.model, pk=pk)
+
+    # Colonnes éditables.
     for col in cfg.colonnes:
         setattr(objet, col.nom, request.POST.get(col.nom, "").strip())
     if any(not request.POST.get(col.nom, "").strip() for col in cfg.colonnes if col.obligatoire):
         return _rendre_ligne(request, cfg, objet, erreur="Champs obligatoires manquants.")
+
+    # L'identifiant (code) est lui aussi éditable : on corrige une faute de frappe
+    # en ligne, sans être obligé de supprimer puis recréer la ligne. Absent du POST
+    # = inchangé (rétrocompatibilité).
+    if cfg.avec_code and cfg.code_field in request.POST:
+        nouveau_code = request.POST[cfg.code_field].strip()
+        if not nouveau_code:
+            label = cfg.code_label or "Code"
+            return _rendre_ligne(request, cfg, objet, erreur=f"{label} obligatoire.")
+        if nouveau_code != getattr(objet, cfg.code_field):
+            return _renommer(request, cfg, objet, nouveau_code)
+
     try:
         objet.full_clean()
         objet.save()
     except ValidationError as exc:
         return _rendre_ligne(request, cfg, objet, erreur=_premier_message(exc))
     return _rendre_ligne(request, cfg, objet, enregistre=True)
+
+
+def _renommer(request: HttpRequest, cfg: Fenetre, objet: Model, nouveau_code: str) -> HttpResponse:
+    """Renomme l'identifiant d'une ligne existante.
+
+    Deux cas selon le modèle :
+    - identifiant = champ unique ordinaire (ex. Service.code, pas la PK) → simple
+      mise à jour du champ ;
+    - identifiant = clé primaire (ex. Horaire, Motif — le code sert de PK et de
+      référence aux demandes) → renommer une PK revient à recréer la ligne. On
+      l'autorise tant qu'elle n'est pas encore référencée par une demande
+      (typiquement : on corrige une saisie qu'on vient de créer). Si elle l'est,
+      le renommage est bloqué (PROTECT) avec un message clair.
+    """
+    if cfg.model._default_manager.filter(**{cfg.code_field: nouveau_code}).exists():
+        return _rendre_ligne(request, cfg, objet, erreur=f"Le code « {nouveau_code} » existe déjà.")
+
+    identifiant_est_pk = cfg.model._meta.pk.name == cfg.code_field
+    if not identifiant_est_pk:
+        setattr(objet, cfg.code_field, nouveau_code)
+        try:
+            objet.full_clean()
+            objet.save()
+        except ValidationError as exc:
+            return _rendre_ligne(request, cfg, objet, erreur=_premier_message(exc))
+        return _rendre_ligne(request, cfg, objet, enregistre=True)
+
+    # Renommage d'une clé primaire = recréation + suppression de l'ancienne.
+    ancien_code = objet.pk
+    nouveau = cfg.model()
+    for champ in cfg.model._meta.fields:
+        setattr(nouveau, champ.name, getattr(objet, champ.name))
+    setattr(nouveau, cfg.code_field, nouveau_code)
+    try:
+        with transaction.atomic():
+            nouveau.full_clean()
+            nouveau.save(force_insert=True)
+            cfg.model._default_manager.filter(pk=ancien_code).delete()  # PROTECT si référencé
+    except ValidationError as exc:
+        return _rendre_ligne(request, cfg, objet, erreur=_premier_message(exc))
+    except ProtectedError:
+        return _rendre_ligne(
+            request,
+            cfg,
+            objet,
+            erreur="Code utilisé par des demandes : renommage impossible ici.",
+        )
+    return _rendre_ligne(request, cfg, nouveau, enregistre=True)
 
 
 @admin_requis

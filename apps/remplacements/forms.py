@@ -8,6 +8,7 @@ demande par jour retenu — la principale amélioration ergonomique attendue.
 from __future__ import annotations
 
 import datetime as dt
+from typing import Any
 
 from django import forms
 
@@ -66,6 +67,11 @@ class SaisieDemandeForm(forms.Form):
         widget=forms.CheckboxSelectMultiple,
         initial=[0, 1, 2, 3, 4],
     )
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        # Le sélecteur de service n'affiche que le code (« 1NORD »), comme l'Access.
+        self.fields["service"].label_from_instance = lambda service: service.code  # type: ignore[attr-defined]
 
     def clean(self) -> dict:
         cleaned = super().clean() or {}

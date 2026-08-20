@@ -20,7 +20,12 @@
     </td>
   {% else %}
     {% if cfg.avec_code %}
-    <td class="cellule-code"><span class="code-fige">{{ objet|attr:cfg.code_field }}</span></td>
+    <td class="cellule-code">
+      <input type="text" name="{{ cfg.code_field }}" value="{{ objet|attr:cfg.code_field }}"
+             aria-label="{{ cfg.code_label }}"
+             hx-post="{% url 'referentiel:modifier' cfg.slug objet.pk %}" hx-trigger="change"
+             hx-include="closest tr" hx-target="closest tr" hx-swap="outerHTML">
+    </td>
     {% endif %}
     {% for col in cfg.colonnes %}
       <td class="{{ col.classe_css }}">

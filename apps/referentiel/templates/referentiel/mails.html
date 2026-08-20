@@ -4,6 +4,9 @@
 
 {% block contenu %}
 <div class="fenetre">
+  <div class="fenetre__barre-haut">
+    <a class="btn-retour" href="{% url 'referentiel:index' %}">← Retour aux paramètres</a>
+  </div>
   <div class="fenetre__titre">Mails — destinataires des notifications</div>
   <div class="grille-scroll">
     <table class="grille">
