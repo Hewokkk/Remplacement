@@ -23,6 +23,11 @@ class Colonne:
     label: str  # en-tête de colonne
     classe_css: str = ""  # ex. "cellule-centre"
     obligatoire: bool = False
+    type: str = "texte"  # "texte" | "booleen" (case à cocher)
+
+    @property
+    def est_booleen(self) -> bool:
+        return self.type == "booleen"
 
 
 @dataclass(frozen=True)
@@ -85,6 +90,30 @@ _FENETRES: tuple[Fenetre, ...] = (
         (
             Colonne("duree_heures", "Durée", "cellule-centre", obligatoire=True),
             Colonne("libelle", "Horaires"),
+        ),
+    ),
+    Fenetre(
+        "fonctions",
+        "Liste des fonctions",
+        "Fonctions",
+        "👤",
+        m.Fonction,
+        "Code",
+        (Colonne("libelle", "Libellé de la fonction", obligatoire=True),),
+    ),
+    Fenetre(
+        "motifs-annulation",
+        "Liste des motifs d'annulation",
+        "Motifs Annulation",
+        "🚫",
+        m.MotifAnnulation,
+        "Code",
+        (
+            Colonne("libelle", "Libellé", obligatoire=True),
+            Colonne(
+                "notifie_planning_rh", "Notifie Planning + RH", "cellule-centre", type="booleen"
+            ),
+            Colonne("notifie_service", "Notifie le service", "cellule-centre", type="booleen"),
         ),
     ),
 )

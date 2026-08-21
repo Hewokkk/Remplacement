@@ -10,7 +10,14 @@ from django.test import Client
 from django.urls import reverse
 
 from apps.accounts.models import RoleAppli
-from apps.referentiel.models import Horaire, MotifRemplacement, Service, TypeContrat
+from apps.referentiel.models import (
+    Fonction,
+    Horaire,
+    MotifAnnulation,
+    MotifRemplacement,
+    Service,
+    TypeContrat,
+)
 from apps.remplacements.models import Demande
 
 Utilisateur = get_user_model()
@@ -225,6 +232,37 @@ def test_code_vide_refuse(client_admin: Client) -> None:
 def test_bouton_retour_en_haut_des_fenetres(client_admin: Client) -> None:
     reponse = client_admin.get(_liste("motifs"))
     assert "Retour aux paramètres" in reponse.content.decode()
+
+
+@pytest.mark.django_db
+def test_fenetre_fonctions_creation(client_admin: Client) -> None:
+    client_admin.post(
+        reverse("referentiel:creer", args=["fonctions"]), {"code": "IDE", "libelle": "Infirmier"}
+    )
+    assert Fonction.objects.filter(code="IDE", libelle="Infirmier").exists()
+
+
+@pytest.mark.django_db
+def test_motif_annulation_cases_a_cocher_creation(client_admin: Client) -> None:
+    # notifie_planning_rh coché, notifie_service décoché (absent du POST).
+    client_admin.post(
+        reverse("referentiel:creer", args=["motifs-annulation"]),
+        {"code": "ANNUL_AGENT", "libelle": "Annulation agent", "notifie_planning_rh": "on"},
+    )
+    motif = MotifAnnulation.objects.get(code="ANNUL_AGENT")
+    assert motif.notifie_planning_rh is True
+    assert motif.notifie_service is False
+
+
+@pytest.mark.django_db
+def test_motif_annulation_bascule_une_case(client_admin: Client) -> None:
+    MotifAnnulation.objects.create(code="X", libelle="X", notifie_planning_rh=True)
+    # Édition sans la case cochée → la case repasse à False.
+    client_admin.post(
+        reverse("referentiel:modifier", args=["motifs-annulation", "X"]),
+        {"code": "X", "libelle": "X"},
+    )
+    assert MotifAnnulation.objects.get(code="X").notifie_planning_rh is False
 
 
 @pytest.mark.django_db

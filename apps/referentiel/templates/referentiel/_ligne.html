@@ -9,7 +9,11 @@
     {% endif %}
     {% for col in cfg.colonnes %}
       <td class="{{ col.classe_css }}">
-        <input type="text" name="{{ col.nom }}" placeholder="{{ col.label }}" aria-label="{{ col.label }}">
+        {% if col.est_booleen %}
+          <input type="checkbox" name="{{ col.nom }}" aria-label="{{ col.label }}">
+        {% else %}
+          <input type="text" name="{{ col.nom }}" placeholder="{{ col.label }}" aria-label="{{ col.label }}">
+        {% endif %}
         {% if forloop.first and erreur %}<div class="msg-erreur">{{ erreur }}</div>{% endif %}
       </td>
     {% endfor %}
@@ -29,9 +33,16 @@
     {% endif %}
     {% for col in cfg.colonnes %}
       <td class="{{ col.classe_css }}">
-        <input type="text" name="{{ col.nom }}" value="{{ objet|attr:col.nom }}" aria-label="{{ col.label }}"
-               hx-post="{% url 'referentiel:modifier' cfg.slug objet.pk %}" hx-trigger="change"
-               hx-include="closest tr" hx-target="closest tr" hx-swap="outerHTML">
+        {% if col.est_booleen %}
+          <input type="checkbox" name="{{ col.nom }}" aria-label="{{ col.label }}"
+                 {% if objet|attr:col.nom %}checked{% endif %}
+                 hx-post="{% url 'referentiel:modifier' cfg.slug objet.pk %}" hx-trigger="change"
+                 hx-include="closest tr" hx-target="closest tr" hx-swap="outerHTML">
+        {% else %}
+          <input type="text" name="{{ col.nom }}" value="{{ objet|attr:col.nom }}" aria-label="{{ col.label }}"
+                 hx-post="{% url 'referentiel:modifier' cfg.slug objet.pk %}" hx-trigger="change"
+                 hx-include="closest tr" hx-target="closest tr" hx-swap="outerHTML">
+        {% endif %}
         {% if forloop.first and erreur %}<div class="msg-erreur">{{ erreur }}</div>{% endif %}
       </td>
     {% endfor %}

@@ -26,8 +26,7 @@
       Connecté en tant que <strong>{{ user.get_full_name|default:user.username }}</strong>
       (rôle : {{ user.get_role_appli_display }}).
       {% if user.is_staff %}
-        · <a href="{% url 'referentiel:index' %}">Paramétrages</a>
-        · <a href="{% url 'admin:index' %}">Console technique</a>
+        · <a href="{% url 'referentiel:index' %}">Paramètres</a>
       {% endif %}
     </p>
   {% else %}

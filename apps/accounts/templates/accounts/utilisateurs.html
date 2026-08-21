@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block titre %}Utilisateurs{% endblock %}
+
+{% block contenu %}
+<div class="fenetre">
+  <div class="fenetre__barre-haut">
+    <a class="btn-retour" href="{% url 'referentiel:index' %}">← Retour aux paramètres</a>
+  </div>
+  <div class="fenetre__titre">Liste des utilisateurs</div>
+  <div class="grille-scroll">
+    <table class="grille">
+      <thead>
+        <tr>
+          <th class="cellule-code">Login</th>
+          <th>Nom</th>
+          <th>Prénom</th>
+          <th>Rôle</th>
+          <th class="cellule-centre">Actif</th>
+          <th class="cellule-action"></th>
+        </tr>
+      </thead>
+      <tbody id="lignes">
+        {% for u in utilisateurs %}
+          {% include "accounts/_utilisateur_ligne.html" %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="fenetre__pied">
+    <button class="btn-nouveau"
+            hx-get="{% url 'comptes:nouveau' %}"
+            hx-target="#lignes" hx-swap="beforeend">＋ Nouveau</button>
+    <a class="btn-fermer" href="{% url 'referentiel:index' %}">✕ Fermer</a>
+  </div>
+</div>
+{% endblock %}

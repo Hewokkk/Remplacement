@@ -1,0 +1,58 @@
+{% comment %}
+Une ligne de la fenêtre Utilisateurs. En création (`nouveau`) : champs vides +
+bouton Valider. Sinon : édition en ligne (autosave au `change`). Pas de bouton
+supprimer — un compte se désactive via la case « Actif » (jamais de perte).
+{% endcomment %}
+<tr class="{% if enregistre %}enregistre{% endif %}">
+  {% if nouveau %}
+    <td class="cellule-code">
+      <input type="text" name="username" placeholder="Login" aria-label="Login" autofocus>
+      {% if erreur %}<div class="msg-erreur">{{ erreur }}</div>{% endif %}
+    </td>
+    <td><input type="text" name="last_name" placeholder="Nom" aria-label="Nom"></td>
+    <td><input type="text" name="first_name" placeholder="Prénom" aria-label="Prénom"></td>
+    <td>
+      <select name="role_appli" aria-label="Rôle">
+        {% for val, lib in roles %}<option value="{{ val }}">{{ lib }}</option>{% endfor %}
+      </select>
+    </td>
+    <td class="cellule-centre"><input type="checkbox" name="is_active" checked aria-label="Actif"></td>
+    <td class="cellule-action">
+      <button class="btn-valider" title="Enregistrer"
+              hx-post="{% url 'comptes:creer' %}"
+              hx-include="closest tr" hx-target="closest tr" hx-swap="outerHTML">✓</button>
+    </td>
+  {% else %}
+    <td class="cellule-code">
+      <input type="text" name="username" value="{{ u.username }}" aria-label="Login"
+             hx-post="{% url 'comptes:modifier' u.pk %}" hx-trigger="change"
+             hx-include="closest tr" hx-target="closest tr" hx-swap="outerHTML">
+      {% if erreur %}<div class="msg-erreur">{{ erreur }}</div>{% endif %}
+    </td>
+    <td>
+      <input type="text" name="last_name" value="{{ u.last_name }}" aria-label="Nom"
+             hx-post="{% url 'comptes:modifier' u.pk %}" hx-trigger="change"
+             hx-include="closest tr" hx-target="closest tr" hx-swap="outerHTML">
+    </td>
+    <td>
+      <input type="text" name="first_name" value="{{ u.first_name }}" aria-label="Prénom"
+             hx-post="{% url 'comptes:modifier' u.pk %}" hx-trigger="change"
+             hx-include="closest tr" hx-target="closest tr" hx-swap="outerHTML">
+    </td>
+    <td>
+      <select name="role_appli" aria-label="Rôle"
+              hx-post="{% url 'comptes:modifier' u.pk %}" hx-trigger="change"
+              hx-include="closest tr" hx-target="closest tr" hx-swap="outerHTML">
+        {% for val, lib in roles %}
+          <option value="{{ val }}" {% if u.role_appli == val %}selected{% endif %}>{{ lib }}</option>
+        {% endfor %}
+      </select>
+    </td>
+    <td class="cellule-centre">
+      <input type="checkbox" name="is_active" {% if u.is_active %}checked{% endif %} aria-label="Actif"
+             hx-post="{% url 'comptes:modifier' u.pk %}" hx-trigger="change"
+             hx-include="closest tr" hx-target="closest tr" hx-swap="outerHTML">
+    </td>
+    <td class="cellule-action"></td>
+  {% endif %}
+</tr>

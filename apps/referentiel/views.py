@@ -10,7 +10,7 @@ from django.contrib.auth.decorators import user_passes_test
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Model, ProtectedError
-from django.http import Http404, HttpRequest, HttpResponse
+from django.http import Http404, HttpRequest, HttpResponse, QueryDict
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
@@ -60,6 +60,24 @@ def _premier_message(exc: ValidationError) -> str:
     return messages[0] if messages else "Valeur invalide."
 
 
+def _valeurs_colonnes(cfg: Fenetre, post: QueryDict) -> dict[str, object]:
+    """Lit les colonnes depuis le POST. Case à cocher = présente si cochée."""
+    valeurs: dict[str, object] = {}
+    for col in cfg.colonnes:
+        if col.est_booleen:
+            valeurs[col.nom] = col.nom in post
+        else:
+            valeurs[col.nom] = post.get(col.nom, "").strip()
+    return valeurs
+
+
+def _manque_obligatoire(cfg: Fenetre, valeurs: dict[str, object]) -> bool:
+    """Un champ texte obligatoire est vide (les cases à cocher ne sont jamais « manquantes »)."""
+    return any(
+        not valeurs[col.nom] for col in cfg.colonnes if col.obligatoire and not col.est_booleen
+    )
+
+
 @admin_requis
 def index(request: HttpRequest) -> HttpResponse:
     """Menu des fenêtres de paramétrage (équivalent de l'écran « Paramétrages »).
@@ -80,8 +98,11 @@ def index(request: HttpRequest) -> HttpResponse:
     groupes = [
         {"titre": "Services", "tuiles": par_groupe.get("Services", [])},
         {"titre": "Listes déroulantes", "tuiles": par_groupe.get("Listes déroulantes", [])},
+        {
+            "titre": "Comptes",
+            "tuiles": [_tuile("Utilisateurs", "👥", reverse("comptes:utilisateurs"))],
+        },
         {"titre": "Statistiques", "tuiles": [_tuile("Statistiques", "📊", None)]},  # Phase 9
-        {"titre": "Export Excel", "tuiles": [_tuile("Export Excel", "📗", None)]},  # Phase 6
     ]
     return render(request, "referentiel/index.html", {"groupes": groupes})
 
@@ -102,8 +123,8 @@ def ligne_nouvelle(request: HttpRequest, slug: str) -> HttpResponse:
 @require_POST
 def creer(request: HttpRequest, slug: str) -> HttpResponse:
     cfg = _config(slug)
-    valeurs = {col.nom: request.POST.get(col.nom, "").strip() for col in cfg.colonnes}
-    manque = any(not valeurs[col.nom] for col in cfg.colonnes if col.obligatoire)
+    valeurs = _valeurs_colonnes(cfg, request.POST)
+    manque = _manque_obligatoire(cfg, valeurs)
 
     if cfg.avec_code:
         code = request.POST.get(cfg.code_field, "").strip()
@@ -137,10 +158,11 @@ def modifier(request: HttpRequest, slug: str, pk: str) -> HttpResponse:
     cfg = _config(slug)
     objet = get_object_or_404(cfg.model, pk=pk)
 
-    # Colonnes éditables.
+    # Colonnes éditables (texte ou case à cocher).
+    valeurs = _valeurs_colonnes(cfg, request.POST)
     for col in cfg.colonnes:
-        setattr(objet, col.nom, request.POST.get(col.nom, "").strip())
-    if any(not request.POST.get(col.nom, "").strip() for col in cfg.colonnes if col.obligatoire):
+        setattr(objet, col.nom, valeurs[col.nom])
+    if _manque_obligatoire(cfg, valeurs):
         return _rendre_ligne(request, cfg, objet, erreur="Champs obligatoires manquants.")
 
     # L'identifiant (code) est lui aussi éditable : on corrige une faute de frappe
