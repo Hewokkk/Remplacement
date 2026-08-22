@@ -102,7 +102,10 @@ def index(request: HttpRequest) -> HttpResponse:
             "titre": "Comptes",
             "tuiles": [_tuile("Utilisateurs", "👥", reverse("comptes:utilisateurs"))],
         },
-        {"titre": "Statistiques", "tuiles": [_tuile("Statistiques", "📊", None)]},  # Phase 9
+        {
+            "titre": "Statistiques",
+            "tuiles": [_tuile("Statistiques", "📊", reverse("remplacements:statistiques"))],
+        },
     ]
     return render(request, "referentiel/index.html", {"groupes": groupes})
 

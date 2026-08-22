@@ -1,0 +1,219 @@
+/* Tableau de bord Statistiques (§7 / Phase 9). */
+
+.stats-periode {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+  padding: 0.6rem 0.85rem;
+  background: #f4f6fa;
+  border-bottom: 1px solid #d7e0ec;
+}
+.stats-periode label {
+  font-size: 0.85rem;
+  color: #33475f;
+}
+.stats-periode input[type="date"] {
+  padding: 0.28rem 0.4rem;
+  border: 1px solid #9fb3cc;
+  border-radius: 5px;
+  background: #fff;
+}
+.stats-periode__total {
+  margin-left: auto;
+  font-size: 0.85rem;
+  color: #5f6b7d;
+}
+
+/* --- Indicateurs clés --- */
+.kpi-grille {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 0.9rem;
+  padding: 0.9rem;
+}
+.kpi {
+  background: #fff;
+  border: 1px solid #d7e0ec;
+  border-left: 5px solid #26548f;
+  border-radius: 8px;
+  padding: 0.8rem 0.9rem;
+}
+.kpi__valeur {
+  font-size: 1.9rem;
+  font-weight: 800;
+  color: #243f66;
+  line-height: 1;
+}
+.kpi__label {
+  font-weight: 700;
+  color: #33475f;
+  margin-top: 0.3rem;
+}
+.kpi__sous {
+  font-size: 0.78rem;
+  color: #6b7a8d;
+  margin-top: 0.2rem;
+}
+.kpi--ok {
+  border-left-color: #3b6d11;
+}
+.kpi--struct {
+  border-left-color: #a85400;
+}
+.kpi--interim {
+  border-left-color: #7b2059;
+}
+.kpi--urgent {
+  border-left-color: #a01a58;
+}
+.kpi--annul {
+  border-left-color: #8a94a3;
+}
+
+/* --- Blocs --- */
+.stats-bloc {
+  padding: 0.3rem 0.9rem 1rem;
+}
+.stats-bloc__titre {
+  color: #243f66;
+  font-size: 1rem;
+  margin: 0.6rem 0 0.8rem;
+  border-bottom: 2px solid #26548f;
+  padding-bottom: 0.3rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.legende,
+.legende-inline {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: #6b7a8d;
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.pastille {
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 2px;
+  margin-left: 0.4rem;
+}
+.pastille--struct {
+  background: #a85400;
+}
+.pastille--abs {
+  background: #9fc0e8;
+}
+
+/* --- Évolution mensuelle (barres verticales) --- */
+.evo-graph {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.35rem;
+  height: 200px;
+  padding: 0.4rem 0.2rem 0;
+  overflow-x: auto;
+}
+.evo-col {
+  flex: 1 0 34px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+  justify-content: flex-end;
+}
+.evo-col__val {
+  font-size: 0.72rem;
+  color: #33475f;
+  margin-bottom: 2px;
+}
+.evo-bar {
+  position: relative;
+  width: 70%;
+  min-height: 2px;
+  background: #9fc0e8; /* absences réelles (fond) */
+  border-radius: 3px 3px 0 0;
+}
+.evo-bar__struct {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: #a85400; /* part structurelle (bas de la barre) */
+  border-radius: 0 0 3px 3px;
+}
+.evo-col__label {
+  font-size: 0.68rem;
+  color: #6b7a8d;
+  margin-top: 4px;
+  white-space: nowrap;
+}
+
+/* --- Répartitions en tableaux à barres --- */
+.stats-colonnes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 0.4rem 1rem;
+}
+.stats-tab {
+  width: 100%;
+  border-collapse: collapse;
+}
+.stats-tab td {
+  padding: 0.28rem 0.3rem;
+  vertical-align: middle;
+  border-bottom: 1px solid #eef2f7;
+}
+.stats-tab__lib {
+  white-space: nowrap;
+  font-weight: 600;
+  color: #33475f;
+  font-size: 0.85rem;
+}
+.stats-tab__bar {
+  width: 55%;
+}
+.barre {
+  position: relative;
+  height: 14px;
+  min-width: 2px;
+  background: #26548f;
+  border-radius: 3px;
+}
+.barre__interim {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  background: #7b2059;
+  border-radius: 3px;
+}
+.stats-tab__n {
+  text-align: right;
+  white-space: nowrap;
+  font-weight: 700;
+  color: #243f66;
+  font-size: 0.85rem;
+}
+.stats-tab__pct {
+  font-weight: 500;
+  color: #6b7a8d;
+  font-size: 0.78rem;
+}
+.tag-struct {
+  background: #f4e2cf;
+  color: #a85400;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 0.05rem 0.3rem;
+  border-radius: 999px;
+}
+.stats-vide {
+  color: #6b7a8d;
+  font-style: italic;
+  padding: 0.6rem 0.3rem;
+}

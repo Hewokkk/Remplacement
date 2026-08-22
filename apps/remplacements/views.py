@@ -27,6 +27,7 @@ from .services import (
     journaliser,
     trouver_ou_creer_personne,
 )
+from .statistiques import calculer_statistiques
 
 
 def _utilisateur(request: HttpRequest) -> Any:
@@ -487,3 +488,33 @@ def exporter_paie(request: HttpRequest) -> HttpResponse:
     # Nom de fichier avec espace : encodé pour l'en-tête, conservé tel quel pour la paie.
     reponse["Content-Disposition"] = f'attachment; filename="{NOM_FICHIER}"'
     return reponse
+
+
+# ---------------------------------------------------------------------------
+#  Statistiques (module d'indicateurs, §7 / Phase 9)
+# ---------------------------------------------------------------------------
+
+
+def _debut_par_defaut(fin: dt.date) -> dt.date:
+    """1er du mois, 11 mois avant `fin` → fenêtre glissante de 12 mois."""
+    total = fin.month - 1 - 11
+    annee = fin.year + total // 12
+    mois = total % 12 + 1
+    return dt.date(annee, mois, 1)
+
+
+@login_required
+def statistiques(request: HttpRequest) -> HttpResponse:
+    """Tableau de bord d'indicateurs sur une période (défaut : 12 derniers mois)."""
+    p = request.GET
+    fin = _date_iso(p.get("fin")) or dt.date.today()
+    debut = _date_iso(p.get("debut")) or _debut_par_defaut(fin)
+    if fin < debut:
+        debut, fin = fin, debut
+
+    contexte = {
+        "stats": calculer_statistiques(debut, fin),
+        "date_debut": f"{debut:%Y-%m-%d}",
+        "date_fin": f"{fin:%Y-%m-%d}",
+    }
+    return render(request, "remplacements/statistiques.html", contexte)

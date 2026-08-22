@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titre %}Statistiques{% endblock %}
+
+{% block entete_extra %}<link rel="stylesheet" href="{% static 'statistiques.css' %}">{% endblock %}
+
+{% block contenu %}
+<div class="fenetre fenetre--large">
+  <div class="fenetre__titre">Statistiques des remplacements</div>
+
+  <form method="get" class="stats-periode">
+    <label>Du <input type="date" name="debut" value="{{ date_debut }}"></label>
+    <label>au <input type="date" name="fin" value="{{ date_fin }}"></label>
+    <button type="submit" class="btn-soumettre">Afficher</button>
+    <span class="stats-periode__total">{{ stats.total }} demande{{ stats.total|pluralize }} sur la période</span>
+  </form>
+
+  {# --- Indicateurs clés --- #}
+  <div class="kpi-grille">
+    <div class="kpi">
+      <div class="kpi__valeur">{{ stats.total }}</div>
+      <div class="kpi__label">Demandes</div>
+    </div>
+    <div class="kpi kpi--ok">
+      <div class="kpi__valeur">{{ stats.taux_couverture }}%</div>
+      <div class="kpi__label">Taux de couverture</div>
+      <div class="kpi__sous">{{ stats.couvertes }} affectées / clôturées</div>
+    </div>
+    <div class="kpi kpi--struct">
+      <div class="kpi__valeur">{{ stats.part_structurel }}%</div>
+      <div class="kpi__label">Structurel (REQIN)</div>
+      <div class="kpi__sous">{{ stats.structurelles }} vs {{ stats.absences }} absences réelles</div>
+    </div>
+    <div class="kpi kpi--interim">
+      <div class="kpi__valeur">{{ stats.part_interim }}%</div>
+      <div class="kpi__label">Part d'intérim</div>
+      <div class="kpi__sous">{{ stats.interim }} contrats d'intérim</div>
+    </div>
+    <div class="kpi kpi--urgent">
+      <div class="kpi__valeur">{{ stats.part_urgentes }}%</div>
+      <div class="kpi__label">Urgentes</div>
+      <div class="kpi__sous">{{ stats.urgentes }} demandes</div>
+    </div>
+    <div class="kpi kpi--annul">
+      <div class="kpi__valeur">{{ stats.part_annulees }}%</div>
+      <div class="kpi__label">Annulées</div>
+      <div class="kpi__sous">{{ stats.annulees }} demandes</div>
+    </div>
+  </div>
+
+  {# --- Évolution mensuelle (structurel vs absences) --- #}
+  <div class="stats-bloc">
+    <h3 class="stats-bloc__titre">Évolution mensuelle
+      <span class="legende"><span class="pastille pastille--struct"></span>structurel
+        <span class="pastille pastille--abs"></span>absences réelles</span>
+    </h3>
+    <div class="evo-graph">
+      {% for m in stats.evolution %}
+        <div class="evo-col" title="{{ m.label }} : {{ m.total }} ({{ m.structurel }} structurel, {{ m.absences }} absences)">
+          <div class="evo-col__val">{{ m.total }}</div>
+          <div class="evo-bar" style="height: {{ m.hauteur }}%">
+            <div class="evo-bar__struct" style="height: {{ m.part_structurel }}%"></div>
+          </div>
+          <div class="evo-col__label">{{ m.label }}</div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  {# --- Répartitions --- #}
+  <div class="stats-colonnes">
+    <div class="stats-bloc">
+      <h3 class="stats-bloc__titre">Volume par motif</h3>
+      <table class="stats-tab">
+        {% for m in stats.par_motif %}
+          <tr>
+            <td class="stats-tab__lib">{{ m.code }}{% if m.structurel %} <span class="tag-struct">structurel</span>{% endif %}</td>
+            <td class="stats-tab__bar"><div class="barre" style="width: {{ m.pct }}%"></div></td>
+            <td class="stats-tab__n">{{ m.n }} <span class="stats-tab__pct">({{ m.pct }}%)</span></td>
+          </tr>
+        {% empty %}
+          <tr><td class="stats-vide">Aucune donnée sur la période.</td></tr>
+        {% endfor %}
+      </table>
+    </div>
+
+    <div class="stats-bloc">
+      <h3 class="stats-bloc__titre">Par service <span class="legende-inline">(dont intérim)</span></h3>
+      <table class="stats-tab">
+        {% for s in stats.par_service %}
+          <tr>
+            <td class="stats-tab__lib">{{ s.code }}</td>
+            <td class="stats-tab__bar">
+              <div class="barre" style="width: {{ s.pct }}%">
+                <div class="barre__interim" style="width: {{ s.pct_interim }}%"></div>
+              </div>
+            </td>
+            <td class="stats-tab__n">{{ s.n }} <span class="stats-tab__pct">({{ s.pct_interim }}% int.)</span></td>
+          </tr>
+        {% empty %}
+          <tr><td class="stats-vide">Aucune donnée sur la période.</td></tr>
+        {% endfor %}
+      </table>
+    </div>
+
+    <div class="stats-bloc">
+      <h3 class="stats-bloc__titre">Par statut</h3>
+      <table class="stats-tab">
+        {% for st in stats.par_statut %}
+          <tr>
+            <td class="stats-tab__lib">
+              <span class="statut statut--{{ st.statut|lower }}">{{ st.libelle }}</span>
+            </td>
+            <td class="stats-tab__bar"><div class="barre" style="width: {{ st.pct }}%"></div></td>
+            <td class="stats-tab__n">{{ st.n }} <span class="stats-tab__pct">({{ st.pct }}%)</span></td>
+          </tr>
+        {% empty %}
+          <tr><td class="stats-vide">Aucune donnée sur la période.</td></tr>
+        {% endfor %}
+      </table>
+    </div>
+  </div>
+
+  <div class="fenetre__pied">
+    <span></span>
+    <a class="btn-fermer" href="{% url 'core:accueil' %}">✕ Fermer</a>
+  </div>
+</div>
+{% endblock %}
