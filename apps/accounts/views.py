@@ -83,6 +83,10 @@ def utilisateur_creer(request: HttpRequest) -> HttpResponse:
             request, None, nouveau=True, erreur=f"Le login « {username} » existe déjà."
         )
 
+    mot_de_passe = request.POST.get("password", "")
+    if not mot_de_passe:
+        return _rendre_ligne(request, None, nouveau=True, erreur="Le mot de passe est obligatoire.")
+
     user = Utilisateur(
         username=username,
         last_name=request.POST.get("last_name", "").strip(),
@@ -90,9 +94,9 @@ def utilisateur_creer(request: HttpRequest) -> HttpResponse:
         is_active="is_active" in request.POST,
     )
     _appliquer_role(user, _role_valide(request.POST.get("role_appli", ""), RoleAppli.USER))
-    user.set_unusable_password()  # auth réelle par SSO/REMOTE_USER
+    user.set_password(mot_de_passe)
     try:
-        # `password` exclu : l'authentification est déléguée au SSO (pas de mot de passe local).
+        # `password` exclu de full_clean : il est déjà haché par set_password.
         user.full_clean(exclude=["password"])
     except ValidationError as exc:
         return _rendre_ligne(request, None, nouveau=True, erreur=exc.messages[0])
@@ -127,8 +131,11 @@ def utilisateur_modifier(request: HttpRequest, pk: int) -> HttpResponse:
     user.first_name = request.POST.get("first_name", "").strip()
     user.is_active = is_active
     _appliquer_role(user, role)
+    # Mot de passe : renseigné = réinitialisation ; vide = inchangé.
+    mot_de_passe = request.POST.get("password", "")
+    if mot_de_passe:
+        user.set_password(mot_de_passe)
     try:
-        # `password` exclu : l'authentification est déléguée au SSO (pas de mot de passe local).
         user.full_clean(exclude=["password"])
     except ValidationError as exc:
         return _rendre_ligne(request, user, erreur=exc.messages[0])

@@ -42,7 +42,9 @@
   vertical-align: middle;
 }
 
-.grille input[type="text"] {
+.grille input[type="text"],
+.grille input[type="password"],
+.grille select {
   width: 100%;
   box-sizing: border-box;
   padding: 0.5rem 0.55rem;
@@ -53,7 +55,9 @@
   font-size: 0.95rem;
 }
 
-.grille input[type="text"]:focus {
+.grille input[type="text"]:focus,
+.grille input[type="password"]:focus,
+.grille select:focus {
   outline: 2px solid #26548f;
   border-color: #26548f;
 }
@@ -267,6 +271,7 @@ tr.enregistre input[type="text"] {
   color: #243f66;
 }
 .formulaire input[type="text"],
+.formulaire input[type="password"],
 .formulaire input[type="date"],
 .formulaire select,
 .formulaire textarea {
@@ -509,4 +514,13 @@ tr.enregistre input[type="text"] {
 }
 .lien-traiter:hover {
   text-decoration: underline;
+}
+
+/* --- Page de connexion (auth locale) --- */
+.fenetre--connexion {
+  max-width: 420px;
+  margin: 3rem auto;
+}
+.fenetre--connexion .champ {
+  margin: 0.6rem 0;
 }

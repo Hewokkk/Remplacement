@@ -17,6 +17,10 @@ supprimer — un compte se désactive via la case « Actif » (jamais de perte).
       </select>
     </td>
     <td class="cellule-centre"><input type="checkbox" name="is_active" checked aria-label="Actif"></td>
+    <td>
+      <input type="password" name="password" placeholder="Mot de passe"
+             autocomplete="new-password" aria-label="Mot de passe">
+    </td>
     <td class="cellule-action">
       <button class="btn-valider" title="Enregistrer"
               hx-post="{% url 'comptes:creer' %}"
@@ -50,6 +54,12 @@ supprimer — un compte se désactive via la case « Actif » (jamais de perte).
     </td>
     <td class="cellule-centre">
       <input type="checkbox" name="is_active" {% if u.is_active %}checked{% endif %} aria-label="Actif"
+             hx-post="{% url 'comptes:modifier' u.pk %}" hx-trigger="change"
+             hx-include="closest tr" hx-target="closest tr" hx-swap="outerHTML">
+    </td>
+    <td>
+      <input type="password" name="password" placeholder="(inchangé)"
+             autocomplete="new-password" aria-label="Nouveau mot de passe"
              hx-post="{% url 'comptes:modifier' u.pk %}" hx-trigger="change"
              hx-include="closest tr" hx-target="closest tr" hx-swap="outerHTML">
     </td>

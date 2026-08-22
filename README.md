@@ -22,16 +22,17 @@ docker compose -f docker-compose.dev.yml up --build
 ```
 
 - Application : http://localhost:8000
-- Console d'administration : http://localhost:8000/admin
-- Authentification simulée (`DEV_AUTH=1`) : connecté d'office en tant que
-  `dev.admin` avec le rôle `ADMIN`. Aucun annuaire externe requis en dev.
+- **Authentification locale** (login + mot de passe, sans annuaire AD/LDAP). En
+  dev, un compte administrateur `admin` / `admin` est créé au démarrage.
+- Toute l'administration (référentiels, mails, **comptes utilisateurs**) se fait
+  dans l'écran **Paramètres** (accessible aux comptes de rôle Administrateur).
 
-Le démarrage applique les migrations, charge les référentiels et enregistre la
-tâche planifiée d'envoi des notifications. Créer un compte de secours local
-(superuser Django) :
+Le démarrage applique les migrations, charge les référentiels, enregistre la
+tâche planifiée d'envoi des notifications et amorce le compte admin. Créer /
+réinitialiser un compte administrateur ailleurs qu'en dev :
 
 ```bash
-docker compose -f docker-compose.dev.yml exec web python manage.py createsuperuser
+docker compose -f docker-compose.dev.yml exec web python manage.py creer_admin --username admin --password "…"
 ```
 
 ## Démarrage local (sans Docker, avec uv)
@@ -81,7 +82,7 @@ en dur**.
 
 ```
 config/             paquet Django (settings base/dev/prod, urls, wsgi/asgi)
-apps/accounts/      modèle utilisateur personnalisé, rôles, auth REMOTE_USER (+ repli dev)
+apps/accounts/      modèle utilisateur personnalisé, rôles, auth locale + écran Utilisateurs
 apps/core/          socle (accueil, healthcheck, gabarit de base)
 apps/referentiel/   référentiels paramétrables + fenêtres de paramétrage (façon Access)
 apps/remplacements/ cœur métier : demandes, workflow, saisie, pilotage, notifications
@@ -91,7 +92,7 @@ docker/             entrypoint des conteneurs
 ## Avancement
 
 - [x] **Phase 1 — Socle** : squelette Django, Docker Compose dev, PostgreSQL,
-      outillage qualité, CI, mode `DEV_AUTH`.
+      outillage qualité, CI.
 - [x] **Phase 2 — Modèle + paramétrage** : modèles, migrations, seeds des
       référentiels, contraintes et machine à états ; console de paramétrage
       (fenêtres façon Access) + admin technique.
@@ -112,5 +113,7 @@ docker/             entrypoint des conteneurs
       `scripts/comparer_export.py` de validation cellule à cellule (§5).
       *Formats de cellule à valider contre un export de référence de l'ancien.*
 - [ ] Phase 7 — ETL (reprise de données)
-- [ ] Phase 8 — SSO production (Kerberos/LDAP)
+- [x] **Authentification locale** : login + mot de passe gérés dans l'appli
+      (page de connexion, comptes administrés dans Paramètres → Utilisateurs).
+      Décision client : pas d'annuaire AD/LDAP. Remplace l'ancienne Phase 8 SSO.
 - [ ] Phase 9 — Statistiques

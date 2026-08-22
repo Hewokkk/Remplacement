@@ -29,7 +29,13 @@
       justify-content: space-between;
     }
     header.bandeau .titre { font-size: 1.1rem; font-weight: 600; }
-    header.bandeau .utilisateur { font-size: 0.85rem; opacity: 0.9; }
+    header.bandeau .utilisateur { font-size: 0.85rem; opacity: 0.9; display: flex; align-items: center; gap: 0.6rem; }
+    header.bandeau .deconnexion { margin: 0; }
+    .btn-deconnexion {
+      background: transparent; color: #fff; border: 1px solid rgba(255,255,255,0.6);
+      border-radius: 5px; padding: 0.2rem 0.6rem; font-size: 0.8rem; cursor: pointer;
+    }
+    .btn-deconnexion:hover { background: rgba(255,255,255,0.15); }
     main { padding: 1.5rem; max-width: 1200px; margin: 0 auto; }
   </style>
   <link rel="stylesheet" href="{% static 'parametres.css' %}">
@@ -42,6 +48,10 @@
     <span class="utilisateur">
       {% if user.is_authenticated %}
         {{ user.get_full_name|default:user.username }} — {{ user.get_role_appli_display }}
+        <form method="post" action="{% url 'logout' %}" class="deconnexion">
+          {% csrf_token %}
+          <button type="submit" class="btn-deconnexion">Déconnexion</button>
+        </form>
       {% else %}
         Non authentifié
       {% endif %}

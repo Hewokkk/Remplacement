@@ -1,15 +1,13 @@
 """Réglages de production.
 
-L'authentification réelle (Kerberos/LDAP) et le proxy Apache arrivent en Phase 8 ;
-ce module fixe déjà le durcissement de sécurité et les valeurs obligatoires.
+Authentification locale (login + mot de passe) gérée dans l'application, sans
+annuaire AD/LDAP (décision client 2026-08-21). Ce module fixe le durcissement de
+sécurité et les valeurs obligatoires.
 """
 
 from .base import *  # noqa: F403
 
 DEBUG = False
-
-# En production, aucune simulation d'authentification.
-DEV_AUTH = False
 
 # Valeurs obligatoires : lèvent une erreur explicite si absentes de l'environnement.
 SECRET_KEY = env("DJANGO_SECRET_KEY")  # noqa: F405

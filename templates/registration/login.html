@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block titre %}Connexion{% endblock %}
+
+{% block contenu %}
+<div class="fenetre fenetre--connexion">
+  <div class="fenetre__titre">Connexion</div>
+  <form method="post" class="formulaire">
+    {% csrf_token %}
+    {% if form.errors %}
+      <div class="msg-erreur">Identifiant ou mot de passe incorrect.</div>
+    {% endif %}
+    <label class="champ">
+      <span class="champ__label">Identifiant</span>
+      <input type="text" name="username" autocomplete="username" autofocus required>
+    </label>
+    <label class="champ">
+      <span class="champ__label">Mot de passe</span>
+      <input type="password" name="password" autocomplete="current-password" required>
+    </label>
+    <input type="hidden" name="next" value="{{ next }}">
+    <div class="fenetre__pied">
+      <span></span>
+      <button type="submit" class="btn-nouveau">Se connecter</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

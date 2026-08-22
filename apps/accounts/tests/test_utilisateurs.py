@@ -44,13 +44,35 @@ def test_creation_utilisateur(client_admin: Client) -> None:
             "first_name": "Jean",
             "role_appli": "USER",
             "is_active": "on",
+            "password": "motdepasse1",
         },
     )
     u = Utilisateur.objects.get(username="jdupont")
     assert u.last_name == "Dupont"
     assert u.role_appli == RoleAppli.USER
     assert u.is_staff is False
-    assert not u.has_usable_password()  # auth SSO, pas de mot de passe local
+    # Le compte peut se connecter avec le mot de passe défini (auth locale).
+    assert u.check_password("motdepasse1")
+
+
+def test_creation_sans_mot_de_passe_refusee(client_admin: Client) -> None:
+    reponse = client_admin.post(
+        reverse("comptes:creer"), {"username": "sanspwd", "role_appli": "USER"}
+    )
+    assert "mot de passe" in reponse.content.decode().lower()
+    assert not Utilisateur.objects.filter(username="sanspwd").exists()
+
+
+def test_reinitialisation_mot_de_passe(client_admin: Client) -> None:
+    u = Utilisateur.objects.create(username="chef", role_appli=RoleAppli.USER)
+    u.set_password("ancien")
+    u.save()
+    client_admin.post(
+        reverse("comptes:modifier", args=[u.pk]),
+        {"username": "chef", "role_appli": "USER", "is_active": "on", "password": "nouveau1"},
+    )
+    u.refresh_from_db()
+    assert u.check_password("nouveau1")
 
 
 def test_creation_login_obligatoire_et_unique(client_admin: Client) -> None:

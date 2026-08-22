@@ -31,6 +31,6 @@
     </p>
   {% else %}
     <h1>Gestion des Remplacements</h1>
-    <p>Vous n'êtes pas authentifié.</p>
+    <p>Vous n'êtes pas authentifié. <a href="{% url 'login' %}">Se connecter</a></p>
   {% endif %}
 {% endblock %}

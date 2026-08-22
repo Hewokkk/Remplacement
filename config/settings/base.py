@@ -14,9 +14,6 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent
 env = environ.Env(
     DJANGO_DEBUG=(bool, False),
     DJANGO_ALLOWED_HOSTS=(list, ["localhost", "127.0.0.1"]),
-    DEV_AUTH=(bool, False),
-    DEV_AUTH_USER=(str, "dev.admin"),
-    DEV_AUTH_ROLE=(str, "ADMIN"),
     EMAIL_PORT=(int, 25),
     EMAIL_USE_TLS=(bool, False),
     DEMANDE_DATE_MIN=(str, "2023-01-01"),
@@ -55,22 +52,20 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
-    # Injecte REMOTE_USER en dev ; sans effet en production (Apache/Kerberos le fournit).
-    "apps.accounts.middleware.DevAuthMiddleware",
-    # Variante « persistante » : ne déconnecte PAS quand l'en-tête est absent, ce qui
-    # permet au compte de secours local (superuser) de rester connecté si le KDC
-    # est injoignable (cahier des charges §6).
-    "django.contrib.auth.middleware.PersistentRemoteUserMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
-# Kerberos donne l'identité (REMOTE_USER), le backend crée/rattache l'utilisateur ;
-# le ModelBackend reste le compte de secours local (superuser) si le KDC est injoignable (§6).
+# Authentification locale (login + mot de passe) gérée dans l'application, sans
+# annuaire AD/LDAP (décision client 2026-08-21). Les comptes sont administrés via
+# l'écran « Utilisateurs » des Paramètres.
 AUTHENTICATION_BACKENDS = [
-    "apps.accounts.backends.RoleRemoteUserBackend",
     "django.contrib.auth.backends.ModelBackend",
 ]
+
+LOGIN_URL = "login"
+LOGIN_REDIRECT_URL = "/"
+LOGOUT_REDIRECT_URL = "login"
 
 ROOT_URLCONF = "config.urls"
 
@@ -141,11 +136,6 @@ STORAGES = {
 }
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
-
-# --- Authentification : simulation de développement (§6) --------------------
-DEV_AUTH = env("DEV_AUTH")
-DEV_AUTH_USER = env("DEV_AUTH_USER")
-DEV_AUTH_ROLE = env("DEV_AUTH_ROLE")
 
 # --- Courriel : relais SMTP interne (§2) ------------------------------------
 EMAIL_HOST = env("EMAIL_HOST", default="localhost")
