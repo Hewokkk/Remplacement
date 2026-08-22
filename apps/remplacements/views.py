@@ -76,13 +76,27 @@ def saisie(request: HttpRequest) -> HttpResponse:
 
 @login_required
 def demandes_liste(request: HttpRequest) -> HttpResponse:
-    """Liste des demandes non supprimées (base du pilotage, enrichie en Phase 4)."""
+    """Liste des demandes non supprimées, filtrable par service (« page du service »)."""
     demandes = (
         Demande.objects.filter(supprime_le__isnull=True)
         .select_related("service", "horaire", "motif", "personne_remplacee")
         .order_by("-cree_le")
     )
-    return render(request, "remplacements/demandes.html", {"demandes": demandes})
+    service_id = request.GET.get("service", "").strip()
+    service_courant = None
+    if service_id:
+        demandes = demandes.filter(service_id=service_id)
+        service_courant = Service.objects.filter(pk=service_id).first()
+    return render(
+        request,
+        "remplacements/demandes.html",
+        {
+            "demandes": demandes,
+            "services": Service.objects.filter(actif=True),
+            "service_courant": service_courant,
+            "service_id": service_id,
+        },
+    )
 
 
 def _soumettre(demande: Demande, request: HttpRequest) -> bool:

@@ -4,13 +4,24 @@
 
 {% block contenu %}
 <div class="fenetre">
-  <div class="fenetre__titre">Demandes de remplacement</div>
+  <div class="fenetre__titre">
+    Demandes de remplacement{% if service_courant %} — {{ service_courant.code }}{% endif %}
+  </div>
 
   <div class="barre-actions">
     <a class="btn-nouveau" href="{% url 'remplacements:saisie' %}">＋ Nouvelle demande</a>
     <form method="post" action="{% url 'remplacements:soumettre_tout' %}">
       {% csrf_token %}
       <button type="submit" class="btn-soumettre">Soumettre tous les brouillons</button>
+    </form>
+    <form method="get" class="choisir-service choisir-service--barre">
+      <label for="service-liste">Service</label>
+      <select id="service-liste" name="service" onchange="this.form.submit()">
+        <option value="">Tous les services</option>
+        {% for s in services %}
+          <option value="{{ s.pk }}" {% if service_id == s.pk|stringformat:'s' %}selected{% endif %}>{{ s.code }}</option>
+        {% endfor %}
+      </select>
     </form>
   </div>
 

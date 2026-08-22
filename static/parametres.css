@@ -524,3 +524,37 @@ tr.enregistre input[type="text"] {
 .fenetre--connexion .champ {
   margin: 0.6rem 0;
 }
+
+/* --- Sélecteur de service (accès direct « page du service ») --- */
+.choisir-service {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.2rem 0 1.4rem;
+  padding: 0.7rem 0.9rem;
+  background: #fff;
+  border: 1px solid #9fb3cc;
+  border-radius: 8px;
+}
+.choisir-service label {
+  font-weight: 700;
+  color: #243f66;
+}
+.choisir-service select {
+  padding: 0.45rem 0.5rem;
+  border: 1px solid #9fb3cc;
+  border-radius: 5px;
+  background: #fff;
+  font-size: 0.95rem;
+  min-width: 12rem;
+}
+.choisir-service--barre {
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  margin-left: auto;
+}
+.choisir-service--barre select {
+  min-width: 10rem;
+}
