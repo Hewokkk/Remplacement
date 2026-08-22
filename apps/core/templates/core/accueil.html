@@ -15,16 +15,12 @@
         <span class="panneau__titre">Remplacements</span>
         <span class="panneau__desc">Consulter et suivre les demandes</span>
       </a>
-      <a class="panneau" href="{% url 'remplacements:pilotage' %}">
-        <span class="panneau__icone">📊</span>
-        <span class="panneau__titre">Pilotage</span>
-        <span class="panneau__desc">Grille mensuelle filtrable des remplacements</span>
-      </a>
     </div>
 
     <p class="accueil-infos">
       Connecté en tant que <strong>{{ user.get_full_name|default:user.username }}</strong>
       (rôle : {{ user.get_role_appli_display }}).
+      · <a href="{% url 'remplacements:pilotage' %}">Pilotage</a>
       {% if user.is_staff %}
         · <a href="{% url 'referentiel:index' %}">Paramètres</a>
       {% endif %}
